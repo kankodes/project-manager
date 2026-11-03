@@ -623,12 +623,18 @@ def about():
                 body, preload_poster="about")
 
 
+# Footage filmed by someone else keeps a visible credit under the clip.
+CLIP_CREDITS = {"proposal": "Film: Shaadi Unfiltered"}
+
+
 def panel_media(name, alt):
     """A service panel's photo, or a clip (16:9 clips get a wide frame)."""
     if name.startswith("video:"):
         clip = name[6:]
         wide = " panel__img--wide" if clip == "prewedding" else ""
-        return f'<div class="panel__img{wide}">{inview_video(clip, alt)}</div>'
+        credit = CLIP_CREDITS.get(clip)
+        cap = f'<p class="panel__credit">{credit}</p>' if credit else ""
+        return f'<figure class="panel__media"><div class="panel__img{wide}">{inview_video(clip, alt)}</div>{cap}</figure>'
     return f'<div class="panel__img">{img(name, alt, "(min-width: 900px) 42vw, 100vw")}</div>'
 
 
@@ -646,8 +652,8 @@ def services():
          "Conferences, product launches, annual days and award nights, produced with the polish of a show and the discipline of a schedule.",
          "Our founder learned the trade on televised productions, so we think in cues, run-sheets and rehearsals. Your brand looks right on stage and your guests are looked after off it.",
          ["Stage, set and branding", "Sound, light and AV production", "Run-of-show and cue management", "Guest arrival and logistics"]),
-        ("social", "Social", "Social celebrations", "led-stage", "Sangeet performance on a stage wrapped in LED mandala screens",
-         "Birthdays, anniversaries, baby showers and family get-togethers, styled with the same care we bring to a wedding.",
+        ("social", "Social", "Social celebrations", "video:proposal", "Rooftop surprise proposal: a blindfolded walk-in, a red rose heart arch and the ring",
+         "Proposals, birthdays, anniversaries, baby showers and family get-togethers, styled with the same care we bring to a wedding.",
          "Smaller gatherings deserve the same thought. We can take on the whole event or simply style the room, set the table and bring in the entertainment.",
          ["Theme, décor and table styling", "Entertainment and performers", "Venue search, if you need one", "Full planning or styling only"]),
         ("destination", "Destination", "Destination events", "palace-stage", "Palace-facade stage built on an open lawn and lit for an evening wedding",

@@ -479,6 +479,8 @@ body.menu-open { overflow: hidden; }
 .panel__img { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
 .panel__img img, .panel__img video { width: 100%; height: 100%; object-fit: cover; }
 .panel__img--wide { aspect-ratio: 16 / 9; align-self: start; }
+.panel__media { align-self: start; }
+.panel__credit { margin-top: 10px; font: 500 .6875rem/1.3 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
 .panel__img::after { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(255,255,255,.4); }
 .panel__body { display: grid; gap: 20px; align-content: start; }
 .panel__cols { display: grid; gap: 1.1em; color: var(--ink-2); }

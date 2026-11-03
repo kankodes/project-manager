@@ -80,6 +80,7 @@ CLIP_SECONDS = 8
 #   segments are (path, start, seconds[, slow]); the filter must end at one fixed size.
 DOWNLOADS = Path.home() / "Downloads"
 R26 = SRC / "Garnet /Garnet 2026 Reels"
+PROPOSAL = DOWNLOADS / "proposal reel M&N .mp4"  # note the space before .mp4
 # Garnet's own 2026 reels carry captions in the top fifth of the frame: every crop
 # below starts under that band. Left out: IMG_9377 (third-party "Varmala Decor" caption)
 # and IMG_3943 (couple's names on the baraat car). CARD = 4:5 (service cards), PANEL = 4:5 large.
@@ -102,6 +103,11 @@ CLIPS = {
     "svc-entertainment": ([(R26 / "IMG_4048.MP4", 1.6, 1.6, 2.0)], CARD, 30), # shadow-dance act
     "svc-onsite": ([(R26 / "IMG_3881.MP4", 0.6, 4.0)], CARD, 30),        # last-minute stage set-up
     "svc-logistics": ([(R26 / "IMG_4322.MP4", 0.3, 4.0)], CARD, 30),     # baraat on the move, sparklers
+    # rooftop proposal (M & N), supplied separately; filmed by Shaadi Unfiltered (credited on
+    # the page). Skips the first 10 s, which carry burned-in subtitles; the 4:5 crop sits
+    # below the corner logos.
+    "proposal": ([(PROPOSAL, 11.5, 2.5), (PROPOSAL, 17.0, 1.5), (PROPOSAL, 21.0, 2.5), (PROPOSAL, 27.0, 2.5)],
+                 PANEL, 30),
     "svc-weddings": ([(R26 / "IMG_4326.MP4", 7.6, 5.0)], PANEL, 28),     # golden-wheel bridal entry
 }
 
