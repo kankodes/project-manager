@@ -22,6 +22,8 @@ PHONE_TEL = "+917686863556"
 WA_NUMBER = "918777868614"
 WA_DISPLAY = "+91 87778 68614"
 EMAIL = "garneteventspromotion@gmail.com"
+INSTAGRAM = "https://www.instagram.com/garneteventspromotion/"
+INSTAGRAM_HANDLE = "@garneteventspromotion"
 CITIES = ["Kolkata", "Guwahati", "Jaipur", "Bikaner", "Jamshedpur", "Hyderabad", "Siliguri", "Dubai"]
 
 NAV = [
@@ -400,6 +402,7 @@ def page(slug, title, description, body, preload_poster=None, jsonld=None, noind
       <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>
       <a href="https://wa.me/{WA_NUMBER}" target="_blank" rel="noopener">WhatsApp {WA_DISPLAY}</a>
       <a href="mailto:{EMAIL}">{EMAIL}</a>
+      <a href="{INSTAGRAM}" target="_blank" rel="noopener">Instagram {INSTAGRAM_HANDLE}</a>
     </div>
   </div>
 </div>
@@ -426,6 +429,7 @@ def page(slug, title, description, body, preload_poster=None, jsonld=None, noind
           <li><a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a></li>
           <li><a href="https://wa.me/{WA_NUMBER}" target="_blank" rel="noopener">WhatsApp {WA_DISPLAY}</a></li>
           <li><a href="mailto:{EMAIL}">{EMAIL}</a></li>
+          <li><a href="{INSTAGRAM}" target="_blank" rel="noopener">Instagram {INSTAGRAM_HANDLE}</a></li>
         </ul>
       </div>
     </div>
@@ -583,6 +587,7 @@ def home():
         "founder": {"@type": "Person", "name": "Amit Agarwal"},
         "telephone": PHONE_TEL,
         "email": EMAIL,
+        "sameAs": [INSTAGRAM],
         "areaServed": [{"@type": "City", "name": c} for c in CITIES],
         "contactPoint": [{"@type": "ContactPoint", "telephone": PHONE_TEL, "contactType": "customer service", "availableLanguage": ["English", "Hindi"]}],
     }
@@ -817,6 +822,7 @@ def contact():
         <a class="channel" href="tel:{PHONE_TEL}"><span class="channel__label">Call</span><span class="channel__value">{PHONE_DISPLAY}</span>{ARROW}</a>
         <a class="channel" href="https://wa.me/{WA_NUMBER}" target="_blank" rel="noopener"><span class="channel__label">WhatsApp</span><span class="channel__value">{WA_DISPLAY}</span>{ARROW}</a>
         <a class="channel" href="mailto:{EMAIL}"><span class="channel__label">Email</span><span class="channel__value">{EMAIL}</span>{ARROW}</a>
+        <a class="channel" href="{INSTAGRAM}" target="_blank" rel="noopener"><span class="channel__label">Instagram</span><span class="channel__value">{INSTAGRAM_HANDLE}</span>{ARROW}</a>
       </div>
       <p class="tiny" style="opacity:.8">We work across {", ".join(CITIES[:-1])} and {CITIES[-1]}.</p>
     </div>
