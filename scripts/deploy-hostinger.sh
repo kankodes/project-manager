@@ -40,6 +40,11 @@ if [ ! -f "$LOCAL_DIR/upload/config.php" ]; then
   KEEP_CONFIG='--exclude-glob "upload/config.php"'
 fi
 
+# The client's photo/video swaps are drawn into copies of the pages (media/p/). Clear them after
+# uploading new pages; render.php redraws each copy, swaps included, on its next visit.
+CLEAR_COPIES='rm -f media/p/home.html media/p/about.html media/p/services.html media/p/gallery.html media/p/contact.html'
+[ -n "${DRY_RUN:-}" ] && CLEAR_COPIES=""
+
 echo "Deploying $LOCAL_DIR -> $HOSTINGER_FTP_USER@$HOSTINGER_FTP_HOST:$PORT/$REMOTE_DIR"
 
 lftp -u "$HOSTINGER_FTP_USER,$HOSTINGER_FTP_PASS" "$HOSTINGER_FTP_HOST" -p "$PORT" <<EOF
@@ -60,6 +65,7 @@ mirror --reverse --delete --verbose \
   --exclude-glob ".DS_Store" \
   $KEEP_CONFIG ${DRY_RUN:+--dry-run} \
   "$LOCAL_DIR" "$REMOTE_DIR"
+$CLEAR_COPIES
 bye
 EOF
 
