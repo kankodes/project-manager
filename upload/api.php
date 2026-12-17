@@ -1,9 +1,11 @@
 <?php
 /* Uploads API. Every call is a POST from the upload page.
    Gallery: ?action=login|logout|list|upload|update|move|delete
-   Website slots ("spots"): ?action=spots|spot_set|spot_caption|spot_reset */
+   Website slots ("spots"): ?action=spots|spot_set|spot_caption|spot_reset
+   Instagram: ?action=ig_status|ig_connect|ig_refresh|ig_disconnect
+   Highlights: ?action=hl_list|hl_create|hl_rename|hl_move|hl_delete|hl_add|hl_remove|hl_item_move|hl_cover|hl_cover_reset */
 declare(strict_types=1);
-require __DIR__ . '/lib.php';
+require __DIR__ . '/insta-lib.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
@@ -164,6 +166,124 @@ try {
             }
             if ($old) delete_spot_files($old['stem']);
             reply(['spot' => admin_spot($m, $now)]);
+
+        case 'ig_status':
+            reply(['instagram' => ig_status()]);
+
+        case 'ig_connect':
+            reply(['instagram' => ig_connect((string) ($_POST['token'] ?? ''))]);
+
+        case 'ig_refresh':
+            if (empty(ig_account()['token'])) throw new UserError('Connect Instagram first.');
+            with_ig_lock(fn () => ig_refresh(true));
+            reply(['instagram' => ig_status()]);
+
+        case 'ig_disconnect':
+            ig_disconnect();
+            reply(['instagram' => ig_status()]);
+
+        case 'hl_list':
+            reply(['highlights' => array_map('admin_highlight', all_highlights()), 'limit' => server_limit()]);
+
+        case 'hl_create':
+            $title = clean_title((string) ($_POST['title'] ?? ''));
+            $hl = change_highlights(function (array &$list) use ($title) {
+                if (count($list) >= HL_MAX) throw new UserError('There can be up to ' . HL_MAX . ' highlights. Delete one first.');
+                $hl = ['id' => new_id(), 'title' => $title, 'cover' => null, 'items' => []];
+                $list[] = $hl;
+                return $hl;
+            });
+            reply(['highlight' => admin_highlight($hl)]);
+
+        case 'hl_rename':
+            $title = clean_title((string) ($_POST['title'] ?? ''));
+            $hl = change_highlights(function (array &$list) use ($id, $title) {
+                $i = find_highlight($list, $id);
+                $list[$i]['title'] = $title;
+                return $list[$i];
+            });
+            reply(['highlight' => admin_highlight($hl)]);
+
+        case 'hl_move':
+            $up = ($_POST['dir'] ?? '') === 'up';
+            change_highlights(function (array &$list) use ($id, $up) {
+                $i = find_highlight($list, $id);
+                $j = $up ? $i - 1 : $i + 1;
+                if ($j >= 0 && $j < count($list)) [$list[$i], $list[$j]] = [$list[$j], $list[$i]];
+            });
+            reply(['highlights' => array_map('admin_highlight', all_highlights())]);
+
+        case 'hl_delete':
+            $gone = change_highlights(function (array &$list) use ($id) {
+                $i = find_highlight($list, $id);
+                $hl = $list[$i];
+                array_splice($list, $i, 1);
+                return $hl;
+            });
+            delete_hl_files($gone['cover']['stem'] ?? null);
+            foreach ($gone['items'] as $it) delete_hl_files($it['stem']);
+            reply(['ok' => true]);
+
+        case 'hl_add':
+            $item = store_hl_item((string) ($_POST['kind'] ?? ''));
+            try {
+                $hl = change_highlights(function (array &$list) use ($id, $item) {
+                    $i = find_highlight($list, $id);
+                    if (count($list[$i]['items']) >= HL_MAX_ITEMS) throw new UserError('A highlight can hold up to ' . HL_MAX_ITEMS . ' photos and videos.');
+                    $list[$i]['items'][] = $item;
+                    return $list[$i];
+                });
+            } catch (Throwable $e) {
+                delete_hl_files($item['stem']);
+                throw $e;
+            }
+            reply(['highlight' => admin_highlight($hl)]);
+
+        case 'hl_remove':
+        case 'hl_item_move':
+            $item = (string) ($_POST['item'] ?? '');
+            $up = ($_POST['dir'] ?? '') === 'up';
+            [$hl, $gone] = change_highlights(function (array &$list) use ($id, $item, $action, $up) {
+                $i = find_highlight($list, $id);
+                $k = array_search($item, array_column($list[$i]['items'], 'id'), true);
+                if ($k === false) throw new UserError('That photo or video is no longer there. Refresh the page.', 404);
+                $gone = null;
+                if ($action === 'hl_remove') {
+                    $gone = $list[$i]['items'][$k];
+                    array_splice($list[$i]['items'], $k, 1);
+                } else {
+                    $j = $up ? $k - 1 : $k + 1;
+                    $items = &$list[$i]['items'];
+                    if ($j >= 0 && $j < count($items)) [$items[$k], $items[$j]] = [$items[$j], $items[$k]];
+                }
+                return [$list[$i], $gone];
+            });
+            if ($gone) delete_hl_files($gone['stem']);
+            reply(['highlight' => admin_highlight($hl)]);
+
+        case 'hl_cover':
+        case 'hl_cover_reset':
+            $cover = null;
+            if ($action === 'hl_cover') {
+                ensure_social_dirs();
+                $file = uploaded('file');
+                if (filesize($file) > MAX_IMAGE_BYTES) throw new UserError('Photos can be up to 30 MB.', 413);
+                $stem = 'h' . new_id();
+                $cover = ['stem' => $stem, 'widths' => encode_widths(load_image($file), $stem, '', [320], hl_dir())[0]];
+            }
+            try {
+                [$hl, $old] = change_highlights(function (array &$list) use ($id, $cover) {
+                    $i = find_highlight($list, $id);
+                    $old = $list[$i]['cover'];
+                    $list[$i]['cover'] = $cover;
+                    return [$list[$i], $old];
+                });
+            } catch (Throwable $e) {
+                delete_hl_files($cover['stem'] ?? null);
+                throw $e;
+            }
+            delete_hl_files($old['stem'] ?? null);
+            reply(['highlight' => admin_highlight($hl)]);
 
         default:
             throw new UserError('Unknown action.', 404);

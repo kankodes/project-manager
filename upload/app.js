@@ -78,7 +78,7 @@ $("#login").addEventListener("submit", async (e) => {
     $("#password").value = "";
     body.dataset.state = "app";
     loadItems();
-    if (location.hash === "#site") showTab(1);
+    if (tabFromHash()) showTab(tabFromHash());
   } catch (ex) {
     err.textContent = ex.message;
     err.hidden = false;
@@ -318,7 +318,7 @@ let running = false;
 const busy = () => running || queue.length > 0;
 
 window.addEventListener("beforeunload", (e) => {
-  if (busy() || spotBusy()) { e.preventDefault(); e.returnValue = ""; }
+  if (busy() || spotBusy() || hlRunning || hlJobs.length) { e.preventDefault(); e.returnValue = ""; }
 });
 
 function addJob(file, cat, caption) {
@@ -424,7 +424,8 @@ $("#cats").addEventListener("change", () => {
 
 /* ---------- tabs: Gallery | Photos & videos on the site ---------- */
 
-const tabs = [$("#tab-gallery"), $("#tab-site")];
+const tabs = [$("#tab-gallery"), $("#tab-site"), $("#tab-ig")];
+const TAB_HASH = ["", "#site", "#instagram"];
 function showTab(i, focus) {
   tabs.forEach((t, n) => {
     const on = n === i;
@@ -433,15 +434,18 @@ function showTab(i, focus) {
     document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
   });
   if (focus) tabs[i].focus();
-  history.replaceState(null, "", i === 1 ? "#site" : location.pathname);
+  history.replaceState(null, "", TAB_HASH[i] || location.pathname);
   if (i === 1 && !spots) loadSpots();
+  if (i === 2 && !igLoaded) loadInstagram();
 }
 tabs.forEach((t, i) => {
   t.addEventListener("click", () => showTab(i));
   t.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") showTab(1 - i, true);
+    if (e.key === "ArrowRight") showTab((i + 1) % tabs.length, true);
+    if (e.key === "ArrowLeft") showTab((i + tabs.length - 1) % tabs.length, true);
   });
 });
+const tabFromHash = () => Math.max(0, TAB_HASH.indexOf(location.hash));
 
 /* ---------- the site's own photos and videos ---------- */
 
@@ -611,8 +615,257 @@ async function runSpots() {
   }
 }
 
+/* ---------- Instagram: connection and highlights ---------- */
+
+let igLoaded = false;
+let highlights = [];
+const hlJobs = [];
+let hlRunning = null;
+const HL_SECONDS = 30;
+
+const ago = (iso) => {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `${h} hour${h === 1 ? "" : "s"} ago` : new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+async function loadInstagram() {
+  igLoaded = true;
+  try {
+    const [st, hl] = await Promise.all([api("ig_status"), api("hl_list")]);
+    renderIgStatus(st.instagram);
+    highlights = hl.highlights;
+    renderHighlights();
+  } catch (ex) {
+    igLoaded = false;
+    $("#ig-status").innerHTML = `<p class="error">${esc(ex.message)}</p>`;
+  }
+}
+
+function renderIgStatus(ig) {
+  const box = $("#ig-status");
+  if (!ig.connected) {
+    box.innerHTML = `<div class="ig-off">
+        <p><strong>Not connected yet.</strong> Paste the access token from the Meta developer dashboard (Instagram › API setup with Instagram login › Generate token). Your web developer has the step-by-step guide.</p>
+        <form class="ig-connect" id="ig-connect" novalidate>
+          <label for="ig-token">Access token</label>
+          <input id="ig-token" type="password" autocomplete="off" spellcheck="false" placeholder="Starts with IG…">
+          <button class="btn btn--primary" type="submit">Connect Instagram</button>
+          <p class="error" id="ig-error" role="alert" hidden></p>
+        </form>
+      </div>`;
+    return;
+  }
+  box.innerHTML = `<div class="ig-on">
+      <p class="ig-on__who"><strong class="ok">Connected</strong> to <a href="https://www.instagram.com/${encodeURIComponent(ig.username)}/" target="_blank" rel="noopener">@${esc(ig.username)}</a></p>
+      <p class="hint">${ig.posts} latest posts on the home page${ig.updated ? ` · updated ${esc(ago(ig.updated))}` : ""}. The connection renews itself every week while the site has visitors.</p>
+      ${ig.error ? `<p class="error">${esc(ig.error)}</p>` : ""}
+      <div class="ig-on__actions">
+        <button type="button" class="btn btn--sm" data-ig="refresh">Update now</button>
+        <a class="btn btn--sm btn--quiet" href="/#instagram" target="_blank" rel="noopener">See it</a>
+        <button type="button" class="btn btn--sm btn--quiet del" data-ig="disconnect">Disconnect</button>
+      </div>
+    </div>`;
+}
+
+$("#ig-status").addEventListener("submit", async (e) => {
+  if (e.target.id !== "ig-connect") return;
+  e.preventDefault();
+  const btn = e.target.querySelector("button");
+  const err = $("#ig-error");
+  err.hidden = true;
+  btn.disabled = true;
+  btn.textContent = "Connecting… (loading your posts)";
+  try {
+    renderIgStatus((await api("ig_connect", { token: $("#ig-token").value })).instagram);
+    toast("Instagram connected");
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.hidden = false;
+    btn.disabled = false;
+    btn.textContent = "Connect Instagram";
+  }
+});
+
+$("#ig-status").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-ig]");
+  if (!btn) return;
+  if (btn.dataset.ig === "disconnect" && !confirm("Disconnect Instagram? The posts disappear from the home page until it is connected again.")) return;
+  btn.disabled = true;
+  try {
+    renderIgStatus((await api(btn.dataset.ig === "refresh" ? "ig_refresh" : "ig_disconnect")).instagram);
+    toast(btn.dataset.ig === "refresh" ? "Posts updated" : "Instagram disconnected");
+  } catch (ex) {
+    btn.disabled = false;
+    toast(ex.message, true);
+  }
+});
+
+function hlCard(hl, n) {
+  const job = hlJobs.find((j) => j.id === hl.id) || (hlRunning && hlRunning.id === hl.id ? hlRunning : null);
+  const thumbs = hl.items.map((it, k) => `<li class="hl__item" data-item="${esc(it.id)}">
+      ${it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : ""}${it.type === "video" ? '<span class="tag">Video</span>' : ""}
+      <div class="hl__item-actions">
+        <button type="button" data-hl-act="item-up" aria-label="Move earlier"${k === 0 ? " disabled" : ""}>‹</button>
+        <button type="button" data-hl-act="item-del" aria-label="Remove this ${it.type === "video" ? "video" : "photo"}">×</button>
+        <button type="button" data-hl-act="item-down" aria-label="Move later"${k === hl.items.length - 1 ? " disabled" : ""}>›</button>
+      </div>
+    </li>`).join("");
+  return `<li class="hl" data-id="${esc(hl.id)}">
+    <div class="hl__head">
+      <div class="hl__cover">${hl.cover ? `<img src="${esc(hl.cover)}" alt="">` : ""}</div>
+      <input type="text" data-hl-title maxlength="24" value="${esc(hl.title)}" aria-label="Name of this highlight">
+      <div class="hl__order">
+        <button type="button" class="icon" data-hl-act="up" aria-label="Move left"${n === 0 ? " disabled" : ""}>↑</button>
+        <button type="button" class="icon" data-hl-act="down" aria-label="Move right"${n === highlights.length - 1 ? " disabled" : ""}>↓</button>
+      </div>
+    </div>
+    ${hl.items.length ? `<ul class="hl__items">${thumbs}</ul>` : '<p class="hint">Empty: add photos or videos. It shows on the website once it has one.</p>'}
+    <div class="spot__progress hl__progress"${job ? "" : " hidden"}><p class="spot__status">${job ? esc(job.text || "") : ""}</p><div class="job__bar"><span></span></div></div>
+    <div class="hl__actions">
+      <label class="btn btn--primary btn--sm"><input type="file" accept="image/*,video/*" multiple data-hl-add>Add photos or videos</label>
+      <label class="btn btn--sm"><input type="file" accept="image/*" data-hl-cover>${hl.own_cover ? "Change cover" : "Choose cover"}</label>
+      ${hl.own_cover ? '<button type="button" class="btn btn--sm btn--quiet" data-hl-act="cover-reset">Use first photo</button>' : ""}
+      <button type="button" class="btn btn--sm btn--quiet del" data-hl-act="delete">Delete</button>
+    </div>
+  </li>`;
+}
+
+function renderHighlights() {
+  $("#hls").innerHTML = highlights.length ? highlights.map(hlCard).join("") : '<li class="empty">No highlights yet. Create the first one above.</li>';
+}
+
+function putHighlight(hl) {
+  highlights = highlights.map((h) => (h.id === hl.id ? hl : h));
+  const card = $(`.hl[data-id="${hl.id}"]`);
+  if (card) card.outerHTML = hlCard(hl, highlights.indexOf(hl));
+}
+
+function hlStatus(job, text, progress, bad) {
+  job.text = text;
+  const card = $(`.hl[data-id="${job.id}"]`);
+  if (!card) return;
+  const box = card.querySelector(".hl__progress");
+  box.hidden = false;
+  box.classList.toggle("is-error", !!bad);
+  box.querySelector(".spot__status").textContent = text;
+  box.querySelector(".job__bar").hidden = progress == null;
+  if (progress != null) box.querySelector(".job__bar span").style.width = Math.round(progress * 100) + "%";
+}
+
+$("#hl-new").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#hl-name");
+  try {
+    const res = await api("hl_create", { title: input.value });
+    highlights.push(res.highlight);
+    renderHighlights();
+    input.value = "";
+    toast(`"${res.highlight.title}" created: now add photos or videos`);
+  } catch (ex) {
+    toast(ex.message, true);
+  }
+});
+
+$("#hls").addEventListener("change", async (e) => {
+  const card = e.target.closest(".hl");
+  if (!card) return;
+  const id = card.dataset.id;
+  try {
+    if (e.target.matches("[data-hl-title]")) {
+      putHighlight((await api("hl_rename", { id, title: e.target.value })).highlight);
+      toast("Name saved");
+    } else if (e.target.matches("[data-hl-cover]")) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const blob = await preparePhoto(file, 640, 640);
+      putHighlight((await api("hl_cover", { id, file: [blob, "cover.jpg"] })).highlight);
+      toast("Cover saved");
+    } else if (e.target.matches("[data-hl-add]")) {
+      Array.from(e.target.files).forEach((file) => hlJobs.push({ id, file }));
+      e.target.value = "";
+      hlStatus(hlJobs[hlJobs.length - 1], "Waiting…", 0);
+      runHighlights();
+    }
+  } catch (ex) {
+    toast(ex.message, true);
+  }
+});
+
+$("#hls").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.matches("[data-hl-title]")) e.target.blur();
+});
+
+$("#hls").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-hl-act]");
+  if (!btn) return;
+  const card = btn.closest(".hl");
+  const id = card.dataset.id;
+  const hl = highlights.find((h) => h.id === id);
+  const act = btn.dataset.hlAct;
+  const item = (btn.closest("[data-item]") || {}).dataset?.item;
+  try {
+    if (act === "up" || act === "down") {
+      highlights = (await api("hl_move", { id, dir: act })).highlights;
+      renderHighlights();
+    } else if (act === "delete") {
+      if (!confirm(`Delete the highlight "${hl.title}" and everything in it? This can't be undone.`)) return;
+      await api("hl_delete", { id });
+      highlights = highlights.filter((h) => h.id !== id);
+      renderHighlights();
+      toast("Highlight deleted");
+    } else if (act === "cover-reset") {
+      putHighlight((await api("hl_cover_reset", { id })).highlight);
+    } else if (act === "item-del") {
+      if (!confirm("Remove this from the highlight?")) return;
+      putHighlight((await api("hl_remove", { id, item })).highlight);
+      toast("Removed");
+    } else if (act === "item-up" || act === "item-down") {
+      putHighlight((await api("hl_item_move", { id, item, dir: act === "item-up" ? "up" : "down" })).highlight);
+    }
+  } catch (ex) {
+    toast(ex.message, true);
+  }
+});
+
+async function runHighlights() {
+  if (hlRunning) return;
+  while (hlJobs.length) {
+    const job = (hlRunning = hlJobs.shift());
+    const left = () => hlJobs.filter((j) => j.id === job.id).length;
+    const more = () => (left() ? ` · ${left()} more waiting` : "");
+    try {
+      const isVideo = job.file.type.startsWith("video/") || /\.(mov|mp4|m4v|webm|mkv|avi|3gp)$/i.test(job.file.name);
+      let fields;
+      let note = "";
+      if (isVideo) {
+        const v = await convertVideo(job.file, { box: [720, 1280], seconds: HL_SECONDS, audio: true },
+          (p) => hlStatus(job, `Compressing ${Math.round(p * 100)}%${more()} · keep this page open`, p * 0.8));
+        const poster = await grabPoster(v.blob, 1080);
+        note = v.note;
+        fields = { kind: "video", file: [v.blob, "video.mp4"], poster: poster ? [poster.blob, "poster.jpg"] : null };
+      } else {
+        hlStatus(job, "Preparing photo…" + more(), 0);
+        fields = { kind: "image", file: [await preparePhoto(job.file, 1080, 1920), "photo.jpg"] };
+      }
+      const size = fields.file[0].size + (fields.poster ? fields.poster[0].size : 0);
+      if (LIMIT && size > LIMIT) throw new Error(`Too big to upload (${mb(size)}).`);
+      const start = isVideo ? 0.8 : 0;
+      const res = await api("hl_add", { ...fields, id: job.id }, (p) => hlStatus(job, `Uploading ${Math.round(p * 100)}%${more()}`, start + p * (1 - start)));
+      hlRunning = null;
+      putHighlight(res.highlight);
+      hlStatus(job, (left() ? `Added${more()}` : "Added: live on the website") + (note ? ` (${note})` : ""), left() ? 0 : null);
+    } catch (ex) {
+      hlRunning = null;
+      hlStatus(job, `${job.file.name}: ${ex.message || "something went wrong"}`, null, true);
+    }
+  }
+}
+
 if (body.dataset.state === "app") {
   loadItems();
-  if (location.hash === "#site") showTab(1);
+  if (tabFromHash()) showTab(tabFromHash());
 }
 if (body.dataset.state === "login") $("#password").focus();

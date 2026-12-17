@@ -616,3 +616,107 @@ body.menu-open .wa-fab { opacity: 0; pointer-events: none; }
   .hero { height: auto; min-height: 0; color: var(--ink); background: none; }
   .js [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
+
+/* ---------- Instagram: profile, highlights, latest posts (home) ---------- */
+.insta__head { display: grid; gap: 28px; margin-bottom: clamp(36px, 5vw, 64px); }
+@media (min-width: 900px) { .insta__head { grid-template-columns: 1fr auto; align-items: end; } }
+.insta__head .script-head { margin-bottom: 6px; }
+.insta__profile {
+  justify-self: start; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 8px; padding-right: 8px;
+  border: 1px solid rgba(19,16,18,.14); border-radius: 999px; background: rgba(255,255,255,.5); color: var(--ink); text-decoration: none;
+  transition: background-color .4s var(--ease), border-color .4s var(--ease);
+}
+.insta__profile:hover { background: var(--white); border-color: rgba(19,16,18,.24); }
+.insta__avatar { flex: none; width: 52px; height: 52px; padding: 2px; border-radius: 50%; background: conic-gradient(from 200deg, var(--gold), var(--garnet-2), #d4a35f, var(--gold)); }
+.insta__avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--white); border: 2px solid var(--sage); }
+.insta__who { display: grid; gap: 2px; min-width: 0; }
+.insta__handle { font-weight: 500; font-size: .9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insta__sub { font-size: .8125rem; color: var(--ink-2); }
+.insta__follow {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
+  background: var(--garnet); color: var(--white); font: 500 .6875rem/1 var(--sans); letter-spacing: .2em; text-transform: uppercase;
+  transition: background-color .4s var(--ease);
+}
+.insta__follow svg { width: 16px; height: 16px; }
+.insta__profile:hover .insta__follow { background: var(--ink); }
+@media (max-width: 420px) { .insta__profile { justify-self: stretch; } .insta__follow { padding: 0 14px; margin-left: auto; } }
+
+.insta__label { margin-bottom: 14px; color: var(--ink-2); }
+.insta__stories { margin-bottom: clamp(32px, 4vw, 52px); }
+.insta__rings {
+  display: flex; gap: clamp(14px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+  margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 6px;
+}
+.insta__rings::-webkit-scrollbar { display: none; }
+.insta__ring { flex: none; display: grid; justify-items: center; gap: 9px; width: 82px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; scroll-snap-align: start; }
+.insta__ring-img {
+  display: block; width: 76px; height: 76px; padding: 3px; border-radius: 50%;
+  background: conic-gradient(from 200deg, var(--gold), var(--garnet-2), #d4a35f, var(--gold));
+  transition: transform .5s var(--ease-out);
+}
+.insta__ring-img img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--sage); background: var(--white); }
+.insta__ring.is-seen .insta__ring-img { background: rgba(19,16,18,.24); }
+.insta__ring:hover .insta__ring-img { transform: scale(1.06); }
+.insta__ring:focus-visible { outline: none; }
+.insta__ring:focus-visible .insta__ring-img { outline: 2px solid var(--garnet); outline-offset: 3px; }
+.insta__ring-title { max-width: 100%; font-size: .75rem; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 900px) { .insta__ring { width: 98px; } .insta__ring-img { width: 92px; height: 92px; } .insta__ring-title { font-size: .8125rem; } }
+
+/* One large post, then a tight grid: 7 posts on phones, 9 from tablets up */
+.insta__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.insta__post { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; background: #c9c7b2; color: var(--white); text-decoration: none; }
+.insta__post:first-child { grid-column: span 2; aspect-ratio: 1; }
+.insta__post:nth-child(n+8) { display: none; }
+@media (min-width: 700px) {
+  .insta__grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .insta__post:first-child { grid-row: span 2; aspect-ratio: auto; }
+  .insta__post:nth-child(n+8) { display: block; }
+  .insta__post:nth-child(n+10) { display: none; }
+}
+@media (min-width: 1100px) { .insta__grid { grid-template-columns: repeat(4, 1fr); gap: 10px; } }
+.insta__post img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease-out); }
+.insta__post:hover img, .insta__post:focus-visible img { transform: scale(1.06); }
+.insta__type { position: absolute; z-index: 2; top: 10px; right: 10px; width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
+.insta__over {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: clamp(14px, 2vw, 22px);
+  background: linear-gradient(180deg, transparent 38%, rgba(19,16,18,.82)); opacity: 0; transition: opacity .45s var(--ease);
+}
+.insta__over p { font-size: .875rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.insta__over span { font: 500 .6875rem/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; }
+.insta__post:hover .insta__over, .insta__post:focus-visible .insta__over { opacity: 1; }
+.insta__post:first-child .insta__over p { font-size: 1rem; }
+@media (hover: none) {
+  .insta__over p { display: none; }
+  .insta__post:first-child .insta__over { opacity: 1; background: linear-gradient(180deg, transparent 62%, rgba(19,16,18,.6)); }
+}
+.insta__more { margin-top: 28px; text-align: center; }
+
+/* Story viewer for the highlights */
+.story { border: 0; padding: 0; margin: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; background: #0d0a0b; color: var(--white); overflow: hidden; }
+.story::backdrop { background: rgba(13,10,11,.92); }
+.story[open] { display: grid; place-items: center; }
+.story__frame { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (min-width: 700px) and (min-height: 560px) {
+  .story__frame { width: auto; height: min(92dvh, 900px); aspect-ratio: 9 / 16; border-radius: 14px; }
+}
+.story__media, .story__media img, .story__media video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.story__media img, .story__media video { object-fit: cover; }
+.story__media::after { content: ""; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(rgba(0,0,0,.5), transparent); pointer-events: none; }
+.story__bars { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 4px; }
+.story__bars i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.35); overflow: hidden; }
+.story__bars b { display: block; height: 100%; width: 0; background: var(--white); }
+.story__top { position: absolute; z-index: 4; top: calc(max(10px, env(safe-area-inset-top)) + 12px); left: 12px; right: 6px; display: flex; align-items: center; gap: 10px; }
+.story__cover { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255,255,255,.7); background: var(--white); }
+.story__title { flex: 1; min-width: 0; font-weight: 500; font-size: .9375rem; text-shadow: 0 1px 6px rgba(0,0,0,.4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story__btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--white); filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.story__btn svg { width: 18px; height: 18px; }
+.story__btn[data-story-pause] svg, .story__btn[data-story-close] svg { width: 15px; height: 15px; }
+.story__btn .story__play, .story__btn[aria-pressed="true"] .story__pause { display: none; }
+.story__btn[aria-pressed="true"] .story__play { display: inline; }
+.story__btn .story__mute { display: inline; }
+.story__btn .story__wave, .story__btn[aria-pressed="true"] .story__mute { display: none; }
+.story__btn[aria-pressed="true"] .story__wave { display: inline; }
+.story__tap { position: absolute; z-index: 2; top: 0; bottom: 0; border: 0; background: none; padding: 0; cursor: pointer; }
+.story__tap--prev { left: 0; width: 32%; }
+.story__tap--next { right: 0; width: 68%; }
+.story__tap:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); }

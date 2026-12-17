@@ -342,6 +342,187 @@
     run();
   }
 
+  /* Instagram (home): latest posts from Instagram and the highlights the team adds at /upload/,
+     both served by /instagram.php. Highlights open in a story viewer. */
+  var insta = document.querySelector("[data-insta]");
+  var story = document.getElementById("story");
+  var IG_ICONS = {
+    reel: '<svg class="insta__type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l2.6 5.5M14.5 3l2.6 5.5"/><path d="m10.2 11.6 4.4 2.6-4.4 2.6z" fill="currentColor" stroke="none"/></svg>',
+    album: '<svg class="insta__type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11"/></svg>'
+  };
+  if (insta && window.fetch) {
+    fetch(insta.dataset.insta, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (!data) return;
+      if (data.profile) insta.querySelector("[data-insta-avatar]").src = data.profile;
+      if (data.followers) insta.querySelector("[data-insta-followers]").textContent = Number(data.followers).toLocaleString("en-IN") + " followers";
+      var posts = data.posts || [];
+      if (posts.length) {
+        var grid = insta.querySelector("[data-insta-grid]");
+        grid.innerHTML = posts.slice(0, 9).map(function (p, n) {
+          var kind = p.type === "reel" ? "Reel" : p.type === "album" ? "Post" : "Photo";
+          var cap = (p.caption || "").split("\n")[0];
+          return '<a class="insta__post" href="' + escapeHtml(p.link) + '" target="_blank" rel="noopener" data-reveal style="--d:' + (n % 4) + '"' +
+            ' aria-label="' + escapeHtml(kind + " on Instagram" + (cap ? ": " + cap.slice(0, 90) : "")) + '">' +
+            '<img src="' + escapeHtml(p.src) + '" srcset="' + escapeHtml(p.srcset) + '" sizes="' + (n ? "(min-width: 1100px) 25vw, (min-width: 700px) 33vw, 50vw" : "(min-width: 1100px) 50vw, (min-width: 700px) 66vw, 100vw") + '"' +
+            ' width="' + (p.w | 0) + '" height="' + (p.h | 0) + '" alt="" loading="lazy" decoding="async">' +
+            (IG_ICONS[p.type] || "") +
+            '<span class="insta__over">' + (cap ? "<p>" + escapeHtml(cap) + "</p>" : "") + "<span>View on Instagram</span></span></a>";
+        }).join("");
+        grid.hidden = false;
+        insta.querySelector("[data-insta-more]").hidden = false;
+        reveal(grid.querySelectorAll("[data-reveal]"));
+      }
+      var hls = (data.highlights || []).filter(function (h) { return h.items && h.items.length; });
+      if (hls.length && story && story.showModal) {
+        var seen = [];
+        try { seen = JSON.parse(localStorage.getItem("garnet-seen-highlights") || "[]"); } catch (e) { /* private mode */ }
+        var box = insta.querySelector("[data-insta-stories]");
+        var list = box.querySelector(".insta__rings");
+        list.innerHTML = hls.map(function (h, i) {
+          return '<li><button class="insta__ring' + (seen.indexOf(h.id) > -1 ? " is-seen" : "") + '" type="button" data-hl="' + i + '">' +
+            '<span class="insta__ring-img"><img src="' + escapeHtml(h.cover || "") + '" alt="" loading="lazy"></span>' +
+            '<span class="insta__ring-title">' + escapeHtml(h.title) + "</span></button></li>";
+        }).join("");
+        box.hidden = false;
+        list.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-hl]");
+          if (b) openStory(hls, +b.dataset.hl, b, seen);
+        });
+      }
+    }).catch(function () { /* the section keeps its heading and follow link */ });
+  }
+
+  function openStory(hls, start, opener, seen) {
+    var frame = story.querySelector(".story__frame");
+    var media = story.querySelector(".story__media");
+    var bars = story.querySelector(".story__bars");
+    var pauseBtn = story.querySelector("[data-story-pause]");
+    var soundBtn = story.querySelector("[data-story-sound]");
+    var hi = start, ii = 0, raf = 0, startedAt = 0, elapsed = 0, paused = false, current = null;
+    var PHOTO_MS = 5000;
+    var sound = story.dataset.sound === "1";
+
+    function markSeen(h) {
+      if (seen.indexOf(h.id) < 0) seen.push(h.id);
+      try { localStorage.setItem("garnet-seen-highlights", JSON.stringify(seen)); } catch (e) { /* ignore */ }
+      var ring = document.querySelector('.insta__ring[data-hl="' + hls.indexOf(h) + '"]');
+      if (ring) ring.classList.add("is-seen");
+    }
+    function fill(n, frac) { var b = bars.children[n]; if (b) b.firstChild.style.width = (frac * 100).toFixed(2) + "%"; }
+    function stop() { cancelAnimationFrame(raf); if (current && current.pause) current.pause(); }
+    function tick() {
+      var frac;
+      if (current.tagName === "VIDEO") frac = current.duration ? current.currentTime / current.duration : 0;
+      else frac = Math.min(1, (elapsed + (paused ? 0 : performance.now() - startedAt)) / PHOTO_MS);
+      fill(ii, frac);
+      if (current.tagName === "IMG" && frac >= 1) return next();
+      raf = requestAnimationFrame(tick);
+    }
+    function show() {
+      stop();
+      var h = hls[hi], it = h.items[ii];
+      markSeen(h);
+      story.querySelector(".story__title").textContent = h.title;
+      story.querySelector(".story__cover").src = h.cover || "";
+      if (bars.children.length !== h.items.length || bars.dataset.hl !== String(hi)) {
+        bars.innerHTML = h.items.map(function () { return "<i><b></b></i>"; }).join("");
+        bars.dataset.hl = String(hi);
+      }
+      for (var n = 0; n < h.items.length; n++) fill(n, n < ii ? 1 : 0);
+      media.innerHTML = "";
+      elapsed = 0;
+      if (it.type === "video") {
+        var v = document.createElement("video");
+        v.playsInline = true; v.muted = !sound; v.preload = "auto";
+        if (it.poster) v.poster = it.poster;
+        v.src = it.src;
+        v.addEventListener("ended", next);
+        v.addEventListener("error", function () { setTimeout(next, 1200); });
+        current = v;
+        media.appendChild(v);
+        if (!paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; sound = false; syncSound(); v.play().catch(function () {}); }); }
+        soundBtn.hidden = false;
+      } else {
+        var img = new Image();
+        img.alt = h.title;
+        img.src = it.src;
+        current = img;
+        media.appendChild(img);
+        soundBtn.hidden = true;
+      }
+      syncSound();
+      startedAt = performance.now();
+      raf = requestAnimationFrame(tick);
+      var nx = h.items[ii + 1] || (hls[hi + 1] && hls[hi + 1].items[0]);
+      if (nx && nx.type === "image") { var pre = new Image(); pre.src = nx.src; }
+    }
+    function next() {
+      if (ii + 1 < hls[hi].items.length) ii++;
+      else if (hi + 1 < hls.length) { hi++; ii = 0; }
+      else return story.close();
+      show();
+    }
+    function prev() {
+      if (ii > 0) ii--;
+      else if (hi > 0) { hi--; ii = 0; }
+      show();
+    }
+    function setPaused(on) {
+      if (on === paused) return;
+      paused = on;
+      pauseBtn.setAttribute("aria-pressed", String(on));
+      if (current.tagName === "VIDEO") { if (on) current.pause(); else current.play().catch(function () {}); }
+      else if (on) elapsed += performance.now() - startedAt;
+      else startedAt = performance.now();
+    }
+    function syncSound() {
+      soundBtn.setAttribute("aria-pressed", String(sound));
+      soundBtn.querySelector(".visually-hidden").textContent = sound ? "Turn sound off" : "Turn sound on";
+      if (current && current.tagName === "VIDEO") current.muted = !sound;
+    }
+
+    // Holding a finger (or the mouse) on the story pauses it; a short tap moves on.
+    var holdTimer = 0, held = false, downY = null;
+    function onDown(e) { held = false; downY = e.clientY; holdTimer = setTimeout(function () { held = true; setPaused(true); }, 220); }
+    function onUp(e) {
+      clearTimeout(holdTimer);
+      if (downY !== null && e.clientY - downY > 90) { downY = null; return story.close(); } // swipe down closes
+      downY = null;
+      if (held) { setPaused(false); }
+    }
+    function onTap(e) {
+      if (held) { held = false; e.preventDefault(); return; }
+      if (e.currentTarget.hasAttribute("data-story-next")) next(); else prev();
+    }
+    function onKey(e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); next(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+      else if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); setPaused(!paused); }
+    }
+    var taps = story.querySelectorAll(".story__tap");
+    var handlers = [
+      [frame, "pointerdown", onDown], [frame, "pointerup", onUp], [frame, "pointercancel", onUp],
+      [taps[0], "click", onTap], [taps[1], "click", onTap], [story, "keydown", onKey],
+      [pauseBtn, "click", function () { setPaused(!paused); }],
+      [soundBtn, "click", function () { sound = !sound; story.dataset.sound = sound ? "1" : ""; syncSound(); }],
+      [story.querySelector("[data-story-close]"), "click", function () { story.close(); }],
+      [story, "click", function (e) { if (e.target === story) story.close(); }]
+    ];
+    handlers.forEach(function (h) { h[0].addEventListener(h[1], h[2]); });
+    story.addEventListener("close", function cleanup() {
+      stop();
+      media.innerHTML = "";
+      handlers.forEach(function (h) { h[0].removeEventListener(h[1], h[2]); });
+      story.removeEventListener("close", cleanup);
+      pauseBtn.setAttribute("aria-pressed", "false");
+      document.body.style.overflow = "";
+      if (opener) opener.focus();
+    });
+    document.body.style.overflow = "hidden";
+    story.showModal();
+    show();
+  }
+
   /* Footer year */
   document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();

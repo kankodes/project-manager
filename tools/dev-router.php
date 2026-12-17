@@ -4,7 +4,7 @@
    and its denials for upload/lib.php, upload/config.php, upload/*.json and media/.state/. */
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
 $root = dirname(__DIR__);
-if (preg_match('#^/upload/(lib\.php|config\.php|.*\.json)$|^/media/\.state/#', $path)) {
+if (preg_match('#^/upload/(lib\.php|insta-lib\.php|config\.php|.*\.json)$|^/media/\.state/#', $path)) {
     http_response_code(403);
     exit('Forbidden');
 }

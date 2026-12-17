@@ -310,6 +310,53 @@ def cities_block():
 </section>'''
 
 
+IG_ICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
+           '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>')
+CLOSE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.4"/></svg>'
+
+
+def instagram_block():
+    """Latest posts and highlights from Garnet's Instagram. The section is filled from /instagram.php
+    by site.js (posts come from Instagram, highlights from /upload/); until there is something to
+    show it is just the heading and the follow link."""
+    return f'''<section class="sec sec--sage insta" id="instagram" aria-labelledby="insta-title" data-insta="/instagram.php">
+  <div class="wrap">
+    <div class="insta__head" data-reveal>
+      <div>
+        <p class="script-head">On Instagram</p>
+        <h2 id="insta-title" class="caps-l">Straight from<br>the event floor</h2>
+      </div>
+      <a class="insta__profile" href="{INSTAGRAM}" target="_blank" rel="noopener">
+        <span class="insta__avatar"><img src="assets/img/crown-garnet.png" alt="" width="52" height="52" data-insta-avatar></span>
+        <span class="insta__who"><span class="insta__handle">{INSTAGRAM_HANDLE}</span><span class="insta__sub" data-insta-followers>Weddings, décor and celebrations</span></span>
+        <span class="insta__follow">{IG_ICON}Follow</span>
+      </a>
+    </div>
+    <div class="insta__stories" data-insta-stories hidden>
+      <p class="eyebrow insta__label">Highlights</p>
+      <ul class="insta__rings" role="list"></ul>
+    </div>
+    <div class="insta__grid" data-insta-grid hidden></div>
+    <p class="insta__more" data-insta-more hidden><a class="link-line" href="{INSTAGRAM}" target="_blank" rel="noopener">See everything on Instagram {ARROW}</a></p>
+  </div>
+</section>
+<dialog class="story" id="story" aria-label="Instagram highlight">
+  <div class="story__frame">
+    <div class="story__bars" aria-hidden="true"></div>
+    <div class="story__top">
+      <img class="story__cover" src="assets/img/crown-garnet.png" alt="">
+      <p class="story__title"></p>
+      <button class="story__btn" type="button" data-story-sound aria-pressed="false" hidden><span class="visually-hidden">Sound</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="story__wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="story__mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button class="story__btn" type="button" data-story-pause aria-pressed="false"><span class="visually-hidden">Pause</span><svg viewBox="0 0 16 16" aria-hidden="true"><path class="story__pause" d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"/><path class="story__play" d="M4 2l10 6-10 6z" fill="currentColor"/></svg></button>
+      <button class="story__btn" type="button" data-story-close><span class="visually-hidden">Close</span>{CLOSE_ICON}</button>
+    </div>
+    <div class="story__media"></div>
+    <button class="story__tap story__tap--prev" type="button" data-story-prev><span class="visually-hidden">Previous</span></button>
+    <button class="story__tap story__tap--next" type="button" data-story-next><span class="visually-hidden">Next</span></button>
+  </div>
+</dialog>'''
+
+
 def cta():
     return f'''<section class="cta" aria-labelledby="cta-title">
   <div class="cta__bg" aria-hidden="true">{spot("cta", img("led-stage", "", "100vw", parallax=True), group="On several pages", label="Enquire banner background", shape="Wide, full width (dimmed behind the text)", link="index.html#cta-title", sizes="100vw", parallax=True, decorative=True)}</div>
@@ -572,6 +619,8 @@ def home():
 {quotes()}
 
 {cities_block()}
+
+{instagram_block()}
 
 {cta()}'''
 

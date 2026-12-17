@@ -57,7 +57,8 @@ foreach (CATEGORIES as $key => $label) {
   <div data-view="app">
     <div class="switch" role="tablist" aria-label="What to update">
       <button type="button" role="tab" id="tab-gallery" aria-controls="view-gallery" aria-selected="true">Gallery</button>
-      <button type="button" role="tab" id="tab-site" aria-controls="view-site" aria-selected="false" tabindex="-1">Photos &amp; videos on the site</button>
+      <button type="button" role="tab" id="tab-site" aria-controls="view-site" aria-selected="false" tabindex="-1">Site photos &amp; videos</button>
+      <button type="button" role="tab" id="tab-ig" aria-controls="view-ig" aria-selected="false" tabindex="-1">Instagram</button>
     </div>
 
     <div class="view" id="view-gallery" role="tabpanel" aria-labelledby="tab-gallery">
@@ -105,6 +106,28 @@ foreach (CATEGORIES as $key => $label) {
         <p class="lead">Replace any photo or video on the website. The new one fills the same frame and goes live as soon as it finishes uploading. <strong>Undo</strong> puts the original back.</p>
         <p class="hint">Videos play silently on a loop, so their sound is removed and only the first 15 seconds are kept. They're compressed on this device first, so keep this page open until each one says "Live".</p>
         <div class="spots" id="spots" aria-live="polite"><p class="empty">Loading…</p></div>
+      </section>
+    </div>
+
+    <div class="view" id="view-ig" role="tabpanel" aria-labelledby="tab-ig" hidden>
+      <section class="card" aria-labelledby="ig-title">
+        <h1 id="ig-title">Instagram posts</h1>
+        <p class="lead">The home page shows the latest posts and reels from Instagram. New posts appear on their own within an hour.</p>
+        <div id="ig-status" aria-live="polite"><p class="empty">Loading…</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="hl-title">
+        <h2 id="hl-title">Highlights</h2>
+        <p class="lead">Instagram doesn't share highlights with websites, so add them here. Each one shows as a circle on the home page and plays like a story.</p>
+        <form class="hl-new" id="hl-new" novalidate>
+          <label for="hl-name">New highlight</label>
+          <div class="hl-new__row">
+            <input id="hl-name" type="text" maxlength="24" placeholder="e.g. Haldi, Décor, Sangeet" autocomplete="off">
+            <button class="btn btn--primary" type="submit">Create</button>
+          </div>
+        </form>
+        <p class="hint">Videos keep their sound and their first 30 seconds, cropped to an upright story shape. Keep this page open until each one finishes.</p>
+        <ul class="hls" id="hls" aria-live="polite"></ul>
       </section>
     </div>
   </div>
