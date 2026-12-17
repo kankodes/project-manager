@@ -1,5 +1,7 @@
 <?php
-/* Gallery uploads API. Every call is a POST from the upload page: ?action=login|logout|list|upload|update|move|delete */
+/* Uploads API. Every call is a POST from the upload page.
+   Gallery: ?action=login|logout|list|upload|update|move|delete
+   Website slots ("spots"): ?action=spots|spot_set|spot_caption|spot_reset */
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
@@ -121,6 +123,47 @@ try {
             });
             delete_files($id);
             reply(['ok' => true]);
+
+        case 'spots':
+            reply(['spots' => spot_list(), 'limit' => server_limit()]);
+
+        case 'spot_set':
+        case 'spot_caption':
+        case 'spot_reset':
+            $sid = (string) ($_POST['spot'] ?? '');
+            $m = spot_manifest()[$sid] ?? null;
+            if (!$m) throw new UserError('That place on the website no longer exists. Refresh the page.', 404);
+            $new = null;
+            if ($action === 'spot_set') {
+                $stem = $sid . '-' . bin2hex(random_bytes(4));
+                try {
+                    $new = store_spot($m, (string) ($_POST['kind'] ?? ''), $stem);
+                } catch (Throwable $e) {
+                    delete_spot_files($stem);
+                    throw $e;
+                }
+                $new += ['caption' => clean_caption((string) ($_POST['caption'] ?? '')), 'updated' => date('c')];
+            }
+            try {
+                [$old, $now] = change_spots(function (array &$spots) use ($action, $sid, $new) {
+                    $old = $spots[$sid] ?? null;
+                    if ($action === 'spot_set') {
+                        $spots[$sid] = $new;
+                    } elseif ($action === 'spot_caption') {
+                        if (!$old) throw new UserError('Replace the photo or video first, then add a caption.');
+                        $spots[$sid]['caption'] = clean_caption((string) ($_POST['caption'] ?? ''));
+                        return [null, $spots[$sid]];
+                    } else {
+                        unset($spots[$sid]);
+                    }
+                    return [$old, $spots[$sid] ?? null];
+                });
+            } catch (Throwable $e) {
+                if ($new) delete_spot_files($new['stem']);
+                throw $e;
+            }
+            if ($old) delete_spot_files($old['stem']);
+            reply(['spot' => admin_spot($m, $now)]);
 
         default:
             throw new UserError('Unknown action.', 404);

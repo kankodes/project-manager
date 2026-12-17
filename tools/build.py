@@ -10,6 +10,7 @@ deploy is never hidden behind a cached stylesheet.
 import hashlib
 import json
 import re
+import unicodedata
 from html import escape
 from pathlib import Path
 
@@ -67,6 +68,34 @@ def full_size(name):
     return f"assets/img/{name}-{max(w for w in IMAGES[name]['widths'] if w <= 1600)}.webp"
 
 
+# ---------- spots: photo and video slots the client can swap at /upload/ ----------
+# Each slot is wrapped in <!--spot:ID {params}-->...<!--/spot-->. upload/lib.php renders a
+# copy of every page with the client's replacements into media/p/, and .htaccess serves that
+# copy when it exists, so a swap shows up as ordinary page markup (no flash, no extra request).
+# params tell upload/lib.php how to draw a replacement: kind (hero | media | work | panel),
+# sizes, parallax, decorative, alt. main() writes the list the upload page shows to upload/spots.json.
+SPOTS = {}
+SPOT_GROUPS = ["Page-top videos", "Home page", "Service cards", "Services page tabs", "On several pages"]
+
+
+def spot(sid, inner, kind="media", *, group, label, shape, link, vmax=1280, **params):
+    if sid not in SPOTS:
+        poster = re.search(r'poster="([^"]+)"', inner)
+        src = re.search(r'<img[^>]* src="([^"]+)"', inner)
+        SPOTS[sid] = {
+            "id": sid, "kind": kind, "group": group, "label": label, "shape": shape, "link": link, "vmax": vmax,
+            "type": "video" if "<video" in inner else ("image" if src else None),
+            "thumb": "/" + (poster or src).group(1) if (poster or src) else None,
+        }
+    marker = json.dumps({"kind": kind, **params}, separators=(",", ":"), ensure_ascii=False)
+    assert "--" not in marker, marker
+    return f"<!--spot:{sid} {marker}-->{inner}<!--/spot-->"
+
+
+PAGE_NAMES = {"home": "Home", "about": "About", "services": "Services", "gallery": "Gallery", "contact": "Contact"}
+HERO_SHAPE = "Fills the screen. A video is cut twice: wide for computers, upright for phones."
+
+
 def img(name, alt, sizes, eager=False, cls="", parallax=False, pos=None):
     m = IMAGES[name]
     load = 'fetchpriority="high"' if eager else 'loading="lazy"'
@@ -87,6 +116,12 @@ TALL_MQ = "(max-width: 899px) and (max-aspect-ratio: 1/1)"
 
 
 def hero_video(page):
+    link = "index.html" if page == "home" else f"{page}.html"
+    return spot(f"hero-{page}", _hero_video(page), "hero", group="Page-top videos", label=f"{PAGE_NAMES[page]} page, top",
+                shape=HERO_SHAPE, link=link, sm=f"assets/img/{page}-hero-sm.webp", lg=f"assets/img/{page}-hero-1920.webp")
+
+
+def _hero_video(page):
     return f'''<div class="hero__media">
     <video muted loop playsinline preload="none" aria-hidden="true"
       poster="assets/img/{page}-hero-sm.webp"
@@ -136,6 +171,8 @@ SERVICES = [
      "Singers, DJs, dancers and anchors, booked and cued."),
 ]
 CARD_TONES = ["sage", "garnet", "sage", "black"]
+WORK_SIZES = "(min-width: 1100px) 33vw, (min-width: 700px) 46vw, 82vw"
+FOUNDER_ALT = "Amit Agarwal, founder of Garnet Events & Production"
 
 
 def inview_video(clip, alt):
@@ -144,12 +181,16 @@ def inview_video(clip, alt):
             f'data-inview-src="assets/videos/{clip}.mp4" aria-label="{escape(alt)}"></video>')
 
 
-def card_media(name, alt):
+def card_media(name, alt, title):
     if not name:
         return '<div class="svc-card__img svc-card__img--empty" aria-hidden="true"></div>'
-    if name.startswith("video:"):
-        return f'<div class="svc-card__img">{inview_video(name[6:], alt)}</div>'
-    return f'<div class="svc-card__img">{img(name, alt, "300px")}</div>'
+    inner = inview_video(name[6:], alt) if name.startswith("video:") else img(name, alt, "300px")
+    plain = unicodedata.normalize("NFKD", title.lower().replace("&amp;", "and")).encode("ascii", "ignore").decode()
+    sid = "svc-" + re.sub(r"[^a-z0-9]+", "-", plain).strip("-")
+    return ('<div class="svc-card__img">'
+            + spot(sid, inner, group="Service cards", label=title.replace("&amp;", "&"), shape="Upright (4:5)",
+                   link="index.html#svc-title", vmax=720, sizes="300px", alt=f"{title.replace('&amp;', '&')} by Garnet Events")
+            + "</div>")
 
 
 def services_rail(title_id="svc-title"):
@@ -158,7 +199,7 @@ def services_rail(title_id="svc-title"):
         <p class="svc-card__hi" lang="hi">{hi}</p>
         <h3 class="svc-card__title"><span class="svc-card__num">{ROMAN[i]}</span>{t}</h3>
         <p class="svc-card__sub">({sub})</p>
-        {card_media(im, alt)}
+        {card_media(im, alt, t)}
         <p class="tiny">{d}</p>
       </article>''' for i, (hi, t, sub, im, alt, d) in enumerate(SERVICES))
     return f'''<section class="sec" aria-labelledby="{title_id}">
@@ -269,7 +310,7 @@ def cities_block():
 
 def cta():
     return f'''<section class="cta" aria-labelledby="cta-title">
-  <div class="cta__bg" aria-hidden="true">{img("led-stage", "", "100vw", parallax=True)}</div>
+  <div class="cta__bg" aria-hidden="true">{spot("cta", img("led-stage", "", "100vw", parallax=True), group="On several pages", label="Enquire banner background", shape="Wide, full width (dimmed behind the text)", link="index.html#cta-title", sizes="100vw", parallax=True, decorative=True)}</div>
   <div class="wrap">
     <p class="eyebrow" data-reveal>[ Enquiries ]</p>
     <h2 id="cta-title" class="cta__title" data-reveal style="--d:1">
@@ -421,7 +462,7 @@ def home():
     ]
     tile_html = "\n".join(
         f'''      <a class="tile{' tile--wide' if wide else ''}" href="services.html#{a}" data-reveal="mask" style="--d:{n % 2}">
-        {img(i, alt, "100vw" if wide else "(min-width: 900px) 50vw, 100vw", parallax=wide) if i else ""}
+        {spot(f"tile-{a}", img(i, alt, "100vw" if wide else "(min-width: 900px) 50vw, 100vw", parallax=wide) if i else "", group="Home page", label=f"{t} tile", shape="Wide (16:8.5) on computers, upright on phones" if wide else "Upright (5:6)", link="index.html#types-title", sizes="100vw" if wide else "(min-width: 900px) 50vw, 100vw", parallax=wide, decorative=True)}
         <span class="tile__label"><span>{n:02d}.</span>{t}</span>
         <span class="tile__body">{f'<span class="eyebrow">{k}</span>' if k else ''}<p>{d}</p><span class="link-line">Explore {ARROW}</span></span>
       </a>''' for n, (a, t, i, alt, wide, k, d) in enumerate(tiles, 1))
@@ -434,8 +475,8 @@ def home():
         ("blue-florals", "Ballroom ceiling hung with white flowers under blue light", "Floral ceiling"),
     ]
     work_items = "\n".join(
-        f'        <div class="rail__item"><figure>{img(n, alt, "(min-width: 1100px) 33vw, (min-width: 700px) 46vw, 82vw")}<figcaption>{cap}</figcaption></figure></div>'
-        for n, alt, cap in work)
+        f'        <div class="rail__item"><figure>{spot(f"work-{k}", img(n, alt, WORK_SIZES) + f"<figcaption>{cap}</figcaption>", "work", group="Home page", label=f"Selected work {k}", shape="Upright (4:5), with a caption", link="index.html#work-title", sizes=WORK_SIZES, alt="Event décor by Garnet Events")}</figure></div>'
+        for k, (n, alt, cap) in enumerate(work, 1))
 
     body = f'''<section class="hero" aria-labelledby="page-title">
   {hero_video("home")}
@@ -464,7 +505,7 @@ def home():
     </div>
     <div class="statement__row">
       <p class="eyebrow" data-reveal>About us</p>
-      <div class="statement__img" data-reveal="mask">{img("stage-haze", "Moving-head beams and low fog across a wedding stage during a performance", "(min-width: 900px) 40vw, 100vw", parallax=True)}</div>
+      <div class="statement__img" data-reveal="mask">{spot("statement", img("stage-haze", "Moving-head beams and low fog across a wedding stage during a performance", "(min-width: 900px) 40vw, 100vw", parallax=True), group="Home page", label="About us section", shape="Landscape (16:10)", link="index.html#studio", sizes="(min-width: 900px) 40vw, 100vw", parallax=True, alt="An event by Garnet Events")}</div>
       <div class="statement__text" data-reveal style="--d:2">
         <p><strong>Garnet Events &amp; Production</strong> is a hands-on studio founded by Amit Agarwal. We plan, design and run weddings, corporate events and private celebrations, from the first idea to the last guest home.</p>
         <p>We don't believe in templates. We believe in detail, in calm on the day, and in décor that looks as good in person as it does in photographs.</p>
@@ -493,7 +534,7 @@ def home():
   <div class="wrap approach">
     <p class="approach__meta tiny">Since 2020<br>Kolkata to Dubai</p>
     <p class="script-head" data-reveal>Our approach</p>
-    <div class="approach__img" data-reveal="mask">{img("founder-amit", "Amit Agarwal, founder of Garnet Events & Production", "230px")}</div>
+    <div class="approach__img" data-reveal="mask">{spot("founder", img("founder-amit", FOUNDER_ALT, "230px"), group="On several pages", label="Founder portrait (Home and About)", shape="Upright (4:5)", link="about.html#founder", sizes="230px", alt=FOUNDER_ALT)}</div>
     <h2 id="approach-title" class="caps-m" data-reveal style="max-width:24ch">An experience as careful as the celebration</h2>
     <div class="approach__cols" data-reveal style="--d:1">
       <p>Every event we take on starts with a conversation, not a catalogue. We want to know who is coming, what the day should feel like and what matters most to your family or your team. From there we design one clear plan and one look, and we hold every vendor to it.</p>
@@ -573,7 +614,7 @@ def about():
 
 <section class="sec" id="founder" aria-labelledby="founder-title">
   <div class="wrap founder">
-    <div class="founder__img" data-reveal="mask">{img("founder-amit", "Amit Agarwal, founder of Garnet Events & Production", "(min-width: 900px) 42vw, 100vw")}</div>
+    <div class="founder__img" data-reveal="mask">{spot("founder", img("founder-amit", FOUNDER_ALT, "(min-width: 900px) 42vw, 100vw"), group="On several pages", label="Founder portrait (Home and About)", shape="Upright (4:5)", link="about.html#founder", sizes="(min-width: 900px) 42vw, 100vw", alt=FOUNDER_ALT)}</div>
     <div class="founder__body" data-reveal>
       <p class="script-head">Meet the founder</p>
       <h2 id="founder-title" class="caps-l">Amit Agarwal</h2>
@@ -666,7 +707,7 @@ def services():
         for n, (a, short, *_rest) in enumerate(rows))
     panels = "\n".join(
         f'''    <article class="panel" id="{a}" role="tabpanel" aria-labelledby="tab-{a}" tabindex="-1">
-      {panel_media(i, alt)}
+      {spot(f"panel-{a}", panel_media(i, alt), "panel", group="Services page tabs", label=f"{short} tab", shape="Upright (4:5); wide videos keep a 16:9 frame", link=f"services.html#{a}", alt=f"{short} event by Garnet Events")}
       <div class="panel__body">
         <p class="script-head">{title}</p>
         <div class="panel__cols">
@@ -827,9 +868,23 @@ def main():
         "index.html": home(), "about.html": about(), "services.html": services(),
         "gallery.html": gallery(), "contact.html": contact(), "404.html": not_found(),
     }
+    found = {}
     for name, html in pages.items():
         (ROOT / name).write_text(version_media(html), encoding="utf-8")
         print("wrote", name)
+        for sid in re.findall(r"<!--spot:([a-z0-9-]+) ", html):
+            found.setdefault(sid, [])
+            if name not in found[sid]:
+                found[sid].append(name)
+    order = {g: n for n, g in enumerate(SPOT_GROUPS)}
+    manifest = []
+    for sp in sorted(SPOTS.values(), key=lambda x: order[x["group"]]):
+        thumb = sp["thumb"]
+        if thumb and (ROOT / thumb[1:]).is_file():
+            thumb += f"?v={asset_version(thumb[1:])}"
+        manifest.append({**sp, "thumb": thumb, "pages": found.get(sp["id"], [])})
+    (ROOT / "upload/spots.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote upload/spots.json ({len(manifest)} spots)")
     urls = "".join(
         f"  <url><loc>{SITE}/{'' if h == 'index.html' else h}</loc></url>\n" for h, _ in NAV)
     (ROOT / "sitemap.xml").write_text(

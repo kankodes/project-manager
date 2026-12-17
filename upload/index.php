@@ -1,5 +1,6 @@
 <?php
-/* Gallery uploads: the page Garnet's team uses to add photos and videos to gallery.html. */
+/* Website uploads: where Garnet's team adds photos and videos to gallery.html (Gallery tab) and
+   swaps the photos and videos built into the other pages (Website tab, see spots in lib.php). */
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
@@ -21,7 +22,7 @@ foreach (CATEGORIES as $key => $label) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#5a0e1b">
-<title>Gallery uploads | Garnet Events</title>
+<title>Website uploads | Garnet Events</title>
 <link rel="icon" href="/assets/img/favicon.ico">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="app.css?v=<?= $v('app.css') ?>">
@@ -30,9 +31,9 @@ foreach (CATEGORIES as $key => $label) {
 <body data-state="<?= $state ?>" data-limit="<?= server_limit() ?>" data-cats='<?= htmlspecialchars(json_encode(CATEGORIES), ENT_QUOTES) ?>'>
 
 <header class="bar">
-  <a class="bar__brand" href="/" aria-label="Garnet Events home"><img src="/assets/img/logo-nav-dark.png" alt="" width="247" height="220"><span>Gallery uploads</span></a>
+  <a class="bar__brand" href="/" aria-label="Garnet Events home"><img src="/assets/img/logo-nav-dark.png" alt="" width="247" height="220"><span>Website uploads</span></a>
   <nav class="bar__links" data-when="app">
-    <a href="/gallery.html" target="_blank" rel="noopener">View gallery</a>
+    <a href="/" target="_blank" rel="noopener">View site</a>
     <button type="button" data-logout>Log out</button>
   </nav>
 </header>
@@ -44,7 +45,7 @@ foreach (CATEGORIES as $key => $label) {
   </section>
 
   <section class="card card--narrow" data-view="login">
-    <h1>Log in to add to the gallery</h1>
+    <h1>Log in to update the website</h1>
     <form class="login" id="login" novalidate>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
@@ -54,6 +55,12 @@ foreach (CATEGORIES as $key => $label) {
   </section>
 
   <div data-view="app">
+    <div class="switch" role="tablist" aria-label="What to update">
+      <button type="button" role="tab" id="tab-gallery" aria-controls="view-gallery" aria-selected="true">Gallery</button>
+      <button type="button" role="tab" id="tab-site" aria-controls="view-site" aria-selected="false" tabindex="-1">Photos &amp; videos on the site</button>
+    </div>
+
+    <div class="view" id="view-gallery" role="tabpanel" aria-labelledby="tab-gallery">
     <section class="card" aria-labelledby="add-title">
       <h1 id="add-title">Add to the gallery</h1>
       <p class="lead">Photos and videos go live on <a href="/gallery.html" target="_blank" rel="noopener">garnetevents.in/gallery</a> as soon as they finish uploading.</p>
@@ -90,6 +97,16 @@ foreach (CATEGORIES as $key => $label) {
       <p class="empty" id="empty" hidden>Nothing here yet. Your first upload will appear here and on the website.</p>
       <ul class="items" id="items"></ul>
     </section>
+    </div>
+
+    <div class="view" id="view-site" role="tabpanel" aria-labelledby="tab-site" hidden>
+      <section class="card" aria-labelledby="site-title">
+        <h1 id="site-title">Photos &amp; videos on the site</h1>
+        <p class="lead">Replace any photo or video on the website. The new one fills the same frame and goes live as soon as it finishes uploading. <strong>Undo</strong> puts the original back.</p>
+        <p class="hint">Videos play silently on a loop, so their sound is removed and only the first 15 seconds are kept. They're compressed on this device first, so keep this page open until each one says "Live".</p>
+        <div class="spots" id="spots" aria-live="polite"><p class="empty">Loading…</p></div>
+      </section>
+    </div>
   </div>
 </main>
 

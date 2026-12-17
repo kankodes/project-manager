@@ -1,0 +1,463 @@
+[
+ {
+  "id": "hero-home",
+  "kind": "hero",
+  "group": "Page-top videos",
+  "label": "Home page, top",
+  "shape": "Fills the screen. A video is cut twice: wide for computers, upright for phones.",
+  "link": "index.html",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/home-hero-sm.webp?v=975c578e93",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "hero-about",
+  "kind": "hero",
+  "group": "Page-top videos",
+  "label": "About page, top",
+  "shape": "Fills the screen. A video is cut twice: wide for computers, upright for phones.",
+  "link": "about.html",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/about-hero-sm.webp?v=8b578fff52",
+  "pages": [
+   "about.html"
+  ]
+ },
+ {
+  "id": "hero-services",
+  "kind": "hero",
+  "group": "Page-top videos",
+  "label": "Services page, top",
+  "shape": "Fills the screen. A video is cut twice: wide for computers, upright for phones.",
+  "link": "services.html",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/services-hero-sm.webp?v=7108d174af",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "hero-gallery",
+  "kind": "hero",
+  "group": "Page-top videos",
+  "label": "Gallery page, top",
+  "shape": "Fills the screen. A video is cut twice: wide for computers, upright for phones.",
+  "link": "gallery.html",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/gallery-hero-sm.webp?v=28a6be351f",
+  "pages": [
+   "gallery.html"
+  ]
+ },
+ {
+  "id": "hero-contact",
+  "kind": "hero",
+  "group": "Page-top videos",
+  "label": "Contact page, top",
+  "shape": "Fills the screen. A video is cut twice: wide for computers, upright for phones.",
+  "link": "contact.html",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/contact-hero-sm.webp?v=16788281da",
+  "pages": [
+   "contact.html"
+  ]
+ },
+ {
+  "id": "tile-weddings",
+  "kind": "media",
+  "group": "Home page",
+  "label": "Weddings tile",
+  "shape": "Wide (16:8.5) on computers, upright on phones",
+  "link": "index.html#types-title",
+  "vmax": 1280,
+  "type": null,
+  "thumb": null,
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "tile-corporate",
+  "kind": "media",
+  "group": "Home page",
+  "label": "Corporate tile",
+  "shape": "Upright (5:6)",
+  "link": "index.html#types-title",
+  "vmax": 1280,
+  "type": null,
+  "thumb": null,
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "tile-social",
+  "kind": "media",
+  "group": "Home page",
+  "label": "Celebrations tile",
+  "shape": "Upright (5:6)",
+  "link": "index.html#types-title",
+  "vmax": 1280,
+  "type": null,
+  "thumb": null,
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "tile-destination",
+  "kind": "media",
+  "group": "Home page",
+  "label": "Destination tile",
+  "shape": "Wide (16:8.5) on computers, upright on phones",
+  "link": "index.html#types-title",
+  "vmax": 1280,
+  "type": null,
+  "thumb": null,
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-1",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 1",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/peacock-entry-1080.webp?v=e113c1fbf5",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-2",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 2",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/poolside-haldi-1080.webp?v=527e62341b",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-3",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 3",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/led-stage-1080.webp?v=0b787b6bc5",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-4",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 4",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/wedding-stage-tall-1080.webp?v=1a58bc36fe",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-5",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 5",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/haldi-canopy-1080.webp?v=14d1f0af4b",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "work-6",
+  "kind": "work",
+  "group": "Home page",
+  "label": "Selected work 6",
+  "shape": "Upright (4:5), with a caption",
+  "link": "index.html#work-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/blue-florals-1080.webp?v=6896e42b28",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "statement",
+  "kind": "media",
+  "group": "Home page",
+  "label": "About us section",
+  "shape": "Landscape (16:10)",
+  "link": "index.html#studio",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/stage-haze-1080.webp?v=0f9b40bf7f",
+  "pages": [
+   "index.html"
+  ]
+ },
+ {
+  "id": "svc-event-planning",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Event planning",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-planning-poster.webp?v=8fc9824f6e",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-event-design",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Event design",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-design-poster.webp?v=c44d25e080",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-venue-selection",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Venue selection",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-venue-poster.webp?v=0d47e345df",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-vendor-coordination",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Vendor coordination",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-vendors-poster.webp?v=aea8aaff73",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-decor-styling",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Décor & styling",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-decor-poster.webp?v=2ac846839f",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-on-site-management",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "On-site management",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-onsite-poster.webp?v=dadf3a4974",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-logistics",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Logistics",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-logistics-poster.webp?v=4f8c3b4457",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-sound-light",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Sound & light",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-light-poster.webp?v=3734710a88",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "svc-entertainment",
+  "kind": "media",
+  "group": "Service cards",
+  "label": "Entertainment",
+  "shape": "Upright (4:5)",
+  "link": "index.html#svc-title",
+  "vmax": 720,
+  "type": "video",
+  "thumb": "/assets/img/svc-entertainment-poster.webp?v=32b6d25c62",
+  "pages": [
+   "index.html",
+   "services.html"
+  ]
+ },
+ {
+  "id": "panel-weddings",
+  "kind": "panel",
+  "group": "Services page tabs",
+  "label": "Weddings tab",
+  "shape": "Upright (4:5); wide videos keep a 16:9 frame",
+  "link": "services.html#weddings",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/svc-weddings-poster.webp?v=d76871a078",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "panel-prewedding",
+  "kind": "panel",
+  "group": "Services page tabs",
+  "label": "Pre-wedding tab",
+  "shape": "Upright (4:5); wide videos keep a 16:9 frame",
+  "link": "services.html#prewedding",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/prewedding-poster.webp?v=7f87f6e78f",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "panel-corporate",
+  "kind": "panel",
+  "group": "Services page tabs",
+  "label": "Corporate tab",
+  "shape": "Upright (4:5); wide videos keep a 16:9 frame",
+  "link": "services.html#corporate",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/brand-gate-1080.webp?v=f555e69a74",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "panel-social",
+  "kind": "panel",
+  "group": "Services page tabs",
+  "label": "Social tab",
+  "shape": "Upright (4:5); wide videos keep a 16:9 frame",
+  "link": "services.html#social",
+  "vmax": 1280,
+  "type": "video",
+  "thumb": "/assets/img/proposal-poster.webp?v=78d20f06bc",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "panel-destination",
+  "kind": "panel",
+  "group": "Services page tabs",
+  "label": "Destination tab",
+  "shape": "Upright (4:5); wide videos keep a 16:9 frame",
+  "link": "services.html#destination",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/palace-stage-1080.webp?v=dc2a1eed3b",
+  "pages": [
+   "services.html"
+  ]
+ },
+ {
+  "id": "founder",
+  "kind": "media",
+  "group": "On several pages",
+  "label": "Founder portrait (Home and About)",
+  "shape": "Upright (4:5)",
+  "link": "about.html#founder",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/founder-amit-987.webp?v=2d5f50d8dc",
+  "pages": [
+   "index.html",
+   "about.html"
+  ]
+ },
+ {
+  "id": "cta",
+  "kind": "media",
+  "group": "On several pages",
+  "label": "Enquire banner background",
+  "shape": "Wide, full width (dimmed behind the text)",
+  "link": "index.html#cta-title",
+  "vmax": 1280,
+  "type": "image",
+  "thumb": "/assets/img/led-stage-1080.webp?v=0b787b6bc5",
+  "pages": [
+   "index.html",
+   "about.html",
+   "services.html",
+   "gallery.html"
+  ]
+ }
+]

@@ -3,6 +3,6 @@ DirectoryIndex index.php
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
-<FilesMatch "^(lib|config)\.php$">
+<FilesMatch "^(lib|config)\.php$|\.json$">
   Require all denied
 </FilesMatch>

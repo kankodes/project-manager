@@ -1,9 +1,11 @@
 <?php
-/* Garnet Events gallery uploads: shared helpers for index.php and api.php.
+/* Garnet Events uploads: shared helpers for index.php, api.php and /render.php.
    Storage lives in /media (never touched by scripts/deploy-hostinger.sh):
      media/gallery.json     the public feed gallery.html reads (visible items only)
-     media/g/               resized WebP photos, MP4 videos and their posters
-     media/.state/          every item incl. hidden ones, login throttle (denied to the web) */
+     media/g/               gallery photos, videos and posters
+     media/s/               photos and videos swapped into the site's own slots ("spots")
+     media/p/               copies of the pages with those swaps drawn in; .htaccess serves these
+     media/.state/          every item incl. hidden ones, the swaps, login throttle (denied to the web) */
 declare(strict_types=1);
 
 const CATEGORIES = ['weddings' => 'Weddings', 'corporate' => 'Corporate', 'social' => 'Social', 'destination' => 'Destination'];
@@ -18,6 +20,11 @@ const COOKIE = 'garnet_upload';
 const SESSION_DAYS = 30;
 const LOGIN_MAX_FAILS = 8;
 const LOGIN_WINDOW = 900;
+const SPOT_IMAGE_WIDTHS = [640, 1080, 1600, 2400];
+const MAX_HERO_BYTES = 60 * 1024 * 1024;
+/* Pages that can carry swaps: source file (without .html) => name of the rendered copy in media/p/.
+   The home page's copy is home.html so media/p/index.html can stay an empty listing guard. */
+const SITE_PAGES = ['index' => 'home', 'about' => 'about', 'services' => 'services', 'gallery' => 'gallery', 'contact' => 'contact'];
 
 final class UserError extends Exception
 {
@@ -31,6 +38,10 @@ function media_dir(): string { return dirname(__DIR__) . '/media'; }
 function files_dir(): string { return media_dir() . '/g'; }
 function state_dir(): string { return media_dir() . '/.state'; }
 function media_url(string $file): string { return '/media/g/' . $file; }
+function site_root(): string { return dirname(__DIR__); }
+function spot_dir(): string { return media_dir() . '/s'; }
+function pages_dir(): string { return media_dir() . '/p'; }
+function spot_url(string $file): string { return '/media/s/' . $file; }
 
 function config(): array
 {
@@ -133,13 +144,14 @@ function note_login(bool $ok): void
 
 function ensure_dirs(): void
 {
-    foreach ([media_dir(), files_dir(), state_dir()] as $dir) {
+    $dirs = [media_dir(), files_dir(), state_dir(), spot_dir(), pages_dir()];
+    foreach ($dirs as $dir) {
         if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException("Cannot create $dir");
         }
     }
     // Empty index pages stop directory listings without needing Options in .htaccess.
-    foreach ([media_dir(), files_dir(), state_dir()] as $dir) {
+    foreach ($dirs as $dir) {
         if (!is_file("$dir/index.html")) file_put_contents("$dir/index.html", '');
     }
     $media = media_dir() . '/.htaccess';
@@ -165,6 +177,17 @@ HT);
     }
     $state = state_dir() . '/.htaccess';
     if (!is_file($state)) file_put_contents($state, "Require all denied\n");
+    $pages = pages_dir() . '/.htaccess';
+    if (!is_file($pages)) {
+        file_put_contents($pages, <<<'HT'
+# Written by upload/lib.php. The site's pages with the client's photo and video swaps drawn in;
+# the root .htaccess serves these in place of the plain pages. media/.htaccess blocks .html, so allow it here.
+<FilesMatch "\.html$">
+  Require all granted
+</FilesMatch>
+
+HT);
+    }
 }
 
 /* Runs $fn while holding the storage lock, so two uploads never overwrite each other's edits. */
@@ -361,8 +384,9 @@ function apply_orientation(GdImage $img, int $o): GdImage
 }
 
 /* Writes the image at each width (never upscaled) as WebP; returns [widths, w, h] of the largest. */
-function encode_widths(GdImage $img, string $id, string $suffix, array $targets): array
+function encode_widths(GdImage $img, string $id, string $suffix, array $targets, ?string $dir = null): array
 {
+    $dir ??= files_dir();
     $sw = imagesx($img);
     $sh = imagesy($img);
     $widths = array_values(array_filter($targets, fn ($t) => $t < $sw));
@@ -373,7 +397,7 @@ function encode_widths(GdImage $img, string $id, string $suffix, array $targets)
         $h = max(1, (int) round($sh * $w / $sw));
         $dst = imagecreatetruecolor($w, $h);
         imagecopyresampled($dst, $img, 0, 0, 0, 0, $w, $h, $sw, $sh);
-        $final = files_dir() . "/$id$suffix-$w.webp";
+        $final = "$dir/$id$suffix-$w.webp";
         $tmp = "$final.tmp";
         if (!imagewebp($dst, $tmp, WEBP_QUALITY)) throw new RuntimeException('WebP encode failed');
         rename($tmp, $final);
@@ -388,4 +412,211 @@ function is_mp4(string $path): bool
     $head = $fh ? (string) fread($fh, 12) : '';
     if ($fh) fclose($fh);
     return substr($head, 4, 4) === 'ftyp';
+}
+
+
+/* ---------- spots: the site's own photo and video slots ---------- */
+
+/* The slots tools/build.py marked in the pages, keyed by id (written to upload/spots.json on every build). */
+function spot_manifest(): array
+{
+    static $all = null;
+    if ($all === null) {
+        $list = json_decode((string) @file_get_contents(__DIR__ . '/spots.json'), true);
+        $all = [];
+        foreach (is_array($list) ? $list : [] as $m) $all[$m['id']] = $m;
+    }
+    return $all;
+}
+
+function h(string $s): string
+{
+    return htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
+function valid_stem(string $stem): bool
+{
+    return (bool) preg_match('/^[a-z0-9-]+-[a-f0-9]{8}$/', $stem);
+}
+
+function delete_spot_files(string $stem): void
+{
+    if (!valid_stem($stem)) return;
+    foreach (glob(spot_dir() . "/$stem-*") ?: [] as $f) @unlink($f);
+    @unlink(spot_dir() . "/$stem.mp4");
+}
+
+/* Changes the swaps under the lock, then redraws every page copy (or removes them when nothing is swapped). */
+function change_spots(callable $fn)
+{
+    return locked(function () use ($fn) {
+        $spots = read_state('spots.json');
+        $result = $fn($spots);
+        $path = state_dir() . '/spots.json';
+        if ($spots) {
+            write_json($path, $spots);
+            foreach (SITE_PAGES as $page => $name) write_page_copy($page, render_page($page, $spots));
+        } else {
+            // Copies first, then the state file: .htaccess only sends pages to render.php while it exists.
+            foreach (SITE_PAGES as $name) @unlink(pages_dir() . "/$name.html");
+            @unlink($path);
+        }
+        return $result;
+    });
+}
+
+function write_page_copy(string $page, string $html): void
+{
+    $final = pages_dir() . '/' . SITE_PAGES[$page] . '.html';
+    $tmp = $final . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    file_put_contents($tmp, $html);
+    rename($tmp, $final);
+}
+
+/* A page with every swap drawn in. The plain page in the site root is never changed. */
+function render_page(string $page, array $spots): string
+{
+    $html = (string) file_get_contents(site_root() . "/$page.html");
+    $swap = [];
+    $drop = [];
+    $out = preg_replace_callback('/<!--spot:([a-z0-9-]+) (\{.*?\})-->(.*?)<!--\/spot-->/s', function ($m) use ($spots, &$swap, &$drop) {
+        $s = $spots[$m[1]] ?? null;
+        $p = json_decode($m[2], true);
+        if (!$s || !is_array($p)) return $m[0];
+        return "<!--spot:{$m[1]} {$m[2]}-->" . spot_markup($s, $p, $m[3], $swap, $drop) . '<!--/spot-->';
+    }, $html);
+    if ($out === null) return $html;
+    // A swapped page-top video also changes the poster the <head> preloads; a photo needs no preload.
+    foreach ($drop as $href) {
+        $out = preg_replace('/<link rel="preload" as="image" href="' . preg_quote($href, '/') . '"[^>]*>\n?/', '', $out) ?? $out;
+    }
+    return $swap ? strtr($out, $swap) : $out;
+}
+
+function spot_alt(array $s, array $p): string
+{
+    if (!empty($p['decorative'])) return '';
+    return $s['caption'] !== '' ? $s['caption'] : (string) ($p['alt'] ?? 'An event by Garnet Events');
+}
+
+function spot_img(array $s, string $sizes, string $alt, bool $parallax, bool $eager = false): string
+{
+    $set = implode(', ', array_map(fn ($w) => spot_url("{$s['stem']}-$w.webp") . " {$w}w", $s['widths']));
+    $fallback = $s['widths'][min(1, count($s['widths']) - 1)];
+    return '<img src="' . h(spot_url("{$s['stem']}-$fallback.webp")) . '" srcset="' . h($set) . '" sizes="' . h($sizes) . '"'
+        . ' width="' . (int) $s['w'] . '" height="' . (int) $s['h'] . '" alt="' . h($alt) . '"'
+        . ($eager ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async"' . ($parallax ? ' data-parallax' : '') . '>';
+}
+
+function spot_clip(array $s, string $alt, bool $parallax): string
+{
+    $poster = $s['pwidths'] ? ' poster="' . h(spot_url("{$s['stem']}-poster-" . max($s['pwidths']) . '.webp')) . '"' : '';
+    $label = $alt === '' ? ' aria-hidden="true"' : ' aria-label="' . h($alt) . '"';
+    return '<video muted loop playsinline preload="none"' . $poster . ' data-inview-src="' . h(spot_url("{$s['stem']}.mp4")) . '"'
+        . $label . ($parallax ? ' data-parallax' : '') . '></video>';
+}
+
+function spot_markup(array $s, array $p, string $original, array &$swap, array &$drop): string
+{
+    $kind = (string) ($p['kind'] ?? 'media');
+    $alt = spot_alt($s, $p);
+    $parallax = !empty($p['parallax']);
+    $sizes = (string) ($p['sizes'] ?? '100vw');
+
+    if ($kind === 'hero') {
+        $frame = "\n  <div class=\"hero__frame\" aria-hidden=\"true\"></div>";
+        if ($s['type'] === 'image') {
+            foreach (['sm', 'lg'] as $k) if (!empty($p[$k])) $drop[] = (string) $p[$k];
+            return '<div class="hero__media">' . spot_img($s, '100vw', '', false, true) . '</div>' . $frame;
+        }
+        $psm = $s['psm'] ? spot_url("{$s['stem']}-psm-{$s['psm']}.webp") : '';
+        $plg = $s['plg'] ? spot_url("{$s['stem']}-plg-{$s['plg']}.webp") : $psm;
+        if (!empty($p['sm']) && $psm) $swap[(string) $p['sm']] = $psm;
+        if (!empty($p['lg']) && $plg) $swap[(string) $p['lg']] = $plg;
+        $toggle = preg_match('/<button class="media-toggle".*?<\/button>/s', $original, $b) ? "\n  " . $b[0] : '';
+        return "<div class=\"hero__media\">\n    <video muted loop playsinline preload=\"none\" aria-hidden=\"true\"\n"
+            . '      poster="' . h($psm) . '"' . "\n"
+            . '      data-poster-lg="' . h($plg) . '"' . "\n"
+            . '      data-src-sm="' . h(spot_url("{$s['stem']}-sm.mp4")) . '"' . "\n"
+            . '      data-src-lg="' . h(spot_url("{$s['stem']}-lg.mp4")) . "\"></video>\n  </div>" . $frame . $toggle;
+    }
+
+    if ($kind === 'panel') {
+        $wide = $s['w'] > 1.3 * $s['h'] ? ' panel__img--wide' : '';
+        $media = $s['type'] === 'image' ? spot_img($s, '(min-width: 900px) 42vw, 100vw', $alt, false) : spot_clip($s, $alt, false);
+        return '<div class="panel__img' . $wide . '">' . $media . '</div>';
+    }
+
+    $media = $s['type'] === 'image' ? spot_img($s, $sizes, $alt, $parallax) : spot_clip($s, $alt, $parallax);
+    if ($kind === 'work' && $s['caption'] !== '') $media .= '<figcaption>' . h($s['caption']) . '</figcaption>';
+    return $media;
+}
+
+/* What the upload page shows for one slot. */
+function admin_spot(array $m, ?array $s): array
+{
+    $out = ['id' => $m['id'], 'kind' => $m['kind'], 'group' => $m['group'], 'label' => $m['label'], 'shape' => $m['shape'],
+            'link' => '/' . $m['link'], 'vmax' => (int) $m['vmax'], 'pages' => $m['pages'],
+            'type' => $m['type'], 'thumb' => $m['thumb'], 'changed' => false, 'caption' => ''];
+    if (!$s) return $out;
+    $out['changed'] = true;
+    $out['caption'] = $s['caption'];
+    $out['updated'] = $s['updated'];
+    if ($s['type'] === 'image') {
+        $out['type'] = 'image';
+        $out['thumb'] = spot_url("{$s['stem']}-" . min($s['widths']) . '.webp');
+    } elseif ($s['type'] === 'hero') {
+        $out['type'] = 'video';
+        $out['thumb'] = $s['psm'] ? spot_url("{$s['stem']}-psm-{$s['psm']}.webp") : null;
+    } else {
+        $out['type'] = 'video';
+        $out['thumb'] = $s['pwidths'] ? spot_url("{$s['stem']}-poster-" . min($s['pwidths']) . '.webp') : null;
+    }
+    return $out;
+}
+
+function spot_list(): array
+{
+    $spots = read_state('spots.json');
+    return array_values(array_map(fn ($m) => admin_spot($m, $spots[$m['id']] ?? null), spot_manifest()));
+}
+
+function stored_mp4(string $field, string $dest, int $max): void
+{
+    $file = uploaded($field);
+    if (filesize($file) > $max) throw new UserError('That video is still too big after compressing (' . round($max / 1048576) . ' MB at most).', 413);
+    if (!is_mp4($file)) throw new UserError('That video is not an MP4 file.');
+    if (!move_uploaded_file($file, $dest)) throw new RuntimeException('Cannot store video');
+}
+
+/* Stores the files for a swap and returns its state record (without caption/updated). */
+function store_spot(array $m, string $kind, string $stem): array
+{
+    ensure_dirs();
+    if ($kind === 'image') {
+        $file = uploaded('file');
+        if (filesize($file) > MAX_IMAGE_BYTES) throw new UserError('Photos can be up to 30 MB.', 413);
+        [$widths, $w, $h] = encode_widths(load_image($file), $stem, '', SPOT_IMAGE_WIDTHS, spot_dir());
+        return ['type' => 'image', 'stem' => $stem, 'widths' => $widths, 'w' => $w, 'h' => $h];
+    }
+    if ($kind !== 'video') throw new UserError('Unknown upload type.');
+    if ($m['kind'] === 'hero') {
+        stored_mp4('lg', spot_dir() . "/$stem-lg.mp4", MAX_HERO_BYTES);
+        stored_mp4('sm', spot_dir() . "/$stem-sm.mp4", MAX_HERO_BYTES);
+        $plg = uploaded('poster_lg', false);
+        $psm = uploaded('poster_sm', false);
+        $lg = $plg ? encode_widths(load_image($plg), $stem, '-plg', [1920], spot_dir()) : [[0], 16, 9];
+        $sm = $psm ? encode_widths(load_image($psm), $stem, '-psm', [720], spot_dir()) : [[0]];
+        return ['type' => 'hero', 'stem' => $stem, 'plg' => max($lg[0]), 'psm' => max($sm[0]), 'w' => $lg[1], 'h' => $lg[2]];
+    }
+    stored_mp4('file', spot_dir() . "/$stem.mp4", MAX_VIDEO_BYTES);
+    $poster = uploaded('poster', false);
+    if ($poster) {
+        [$pwidths, $w, $h] = encode_widths(load_image($poster), $stem, '-poster', POSTER_WIDTHS, spot_dir());
+    } else {
+        $pwidths = [];
+        $w = max(1, min(8000, (int) ($_POST['w'] ?? 16)));
+        $h = max(1, min(8000, (int) ($_POST['h'] ?? 9)));
+    }
+    return ['type' => 'video', 'stem' => $stem, 'pwidths' => $pwidths, 'w' => $w, 'h' => $h];
 }

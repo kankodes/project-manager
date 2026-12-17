@@ -2,6 +2,22 @@
 
 ErrorDocument 404 /404.html
 
+# Photos and videos the client swapped in at /upload/ (Website tab). upload/lib.php keeps a copy of
+# each page with the swaps drawn in under media/p/; serve that copy when there is one. While swaps
+# exist but a copy is missing (a deploy clears them), render.php draws and saves it. With no swaps
+# media/.state/spots.json does not exist and the plain pages are served as before.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{DOCUMENT_ROOT}/media/p/home.html -f
+  RewriteRule ^(index\.html)?$ media/p/home.html [L]
+  RewriteCond %{DOCUMENT_ROOT}/media/p/$1.html -f
+  RewriteRule ^(about|services|gallery|contact)\.html$ media/p/$1.html [L]
+  RewriteCond %{DOCUMENT_ROOT}/media/.state/spots.json -f
+  RewriteRule ^(index\.html)?$ render.php?p=index [L]
+  RewriteCond %{DOCUMENT_ROOT}/media/.state/spots.json -f
+  RewriteRule ^(about|services|gallery|contact)\.html$ render.php?p=$1 [L]
+</IfModule>
+
 AddType font/woff2 .woff2
 AddType image/webp .webp
 AddType image/avif .avif
