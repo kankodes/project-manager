@@ -517,7 +517,12 @@ body.menu-open { overflow: hidden; }
 .lightbox__bar { display: flex; align-items: center; gap: 18px; padding: 14px var(--gutter); font: 500 .6875rem/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; }
 .lightbox__caption { flex: 1; }
 .lightbox__stage { display: grid; place-items: center; padding: 0 var(--gutter); min-height: 0; }
-.lightbox__stage img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.lightbox__stage img, .lightbox__stage video { max-height: 100%; max-width: 100%; object-fit: contain; }
+.lightbox__stage video { width: auto; height: 100%; background: #000; }
+.gallery__blank { display: block; width: 100%; background: var(--black); }
+.gallery__play { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; display: grid; place-items: center; border-radius: 50%; background: rgba(19,16,18,.55); color: var(--white); border: 1px solid rgba(255,255,255,.7); transition: background .4s; pointer-events: none; }
+.gallery__play svg { width: 18px; height: 18px; margin-left: 3px; }
+.gallery__btn:hover .gallery__play { background: var(--garnet); }
 .lightbox__nav { display: flex; justify-content: space-between; padding: 14px var(--gutter) max(18px, env(safe-area-inset-bottom)); }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; }
 .icon-btn svg { width: 14px; height: 14px; }

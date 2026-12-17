@@ -720,8 +720,9 @@ def services():
 
 
 def gallery():
-    # (image, filter, alt, caption). Emptied at the client's request until they
-    # choose what goes here; with no items the page shows only the hero and CTA.
+    # (image, filter, alt, caption) for photos built into the page. Emptied at the client's
+    # request; the client now adds photos and videos at /upload/, and site.js draws those from
+    # media/gallery.json. The grid stays hidden until there is something in it.
     items = []
     figs = "\n".join(
         f'''      <figure class="gallery__item" data-cat="{cat}" data-reveal style="--d:{n % 3}">
@@ -732,11 +733,11 @@ def gallery():
     chip_html = "".join(
         f'<button class="chip" type="button" data-filter="{f}" aria-pressed="{"true" if f == "all" else "false"}"><sup>{ROMAN[i]}</sup>{l}</button>'
         for i, (f, l) in enumerate(chips))
-    grid = f'''<section class="sec" aria-labelledby="gallery-title">
+    grid = f'''<section class="sec" aria-labelledby="gallery-title"{"" if items else " hidden"}>
   <div class="wrap">
     <h2 id="gallery-title" class="visually-hidden">Gallery</h2>
     <div class="filters" role="group" aria-label="Filter by event type">{chip_html}</div>
-    <div class="gallery">
+    <div class="gallery" data-feed="/media/gallery.json">
 {figs}
     </div>
   </div>
@@ -744,13 +745,13 @@ def gallery():
 
 <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
   <div class="lightbox__bar"><span class="lightbox__count"></span><span class="lightbox__caption"></span><button class="icon-btn" type="button" data-lb-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
-  <div class="lightbox__stage"><img src="" alt=""></div>
+  <div class="lightbox__stage"><img src="" alt=""><video controls playsinline preload="metadata" hidden></video></div>
   <div class="lightbox__nav">
     <button class="icon-btn" type="button" data-lb-prev aria-label="Previous image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
     <button class="icon-btn" type="button" data-lb-next aria-label="Next image"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
   </div>
 </dialog>
-''' if items else ""
+'''
     body = f'''{inner_hero("gallery", "Gallery", "Selected work", "a look inside",
         "Weddings, corporate evenings and private celebrations: the rooms, tables and moments we design.")}
 
@@ -834,7 +835,7 @@ def main():
     (ROOT / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n',
         encoding="utf-8")
-    (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /upload/\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print("wrote sitemap.xml, robots.txt")
 
 

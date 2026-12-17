@@ -30,6 +30,15 @@ PORT="${HOSTINGER_FTP_PORT:-21}"
 REMOTE_DIR="${HOSTINGER_FTP_DIR:-.}"
 LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# media/ holds what the client uploads through garnetevents.in/upload/; it exists only on the
+# server, so mirror --delete must never touch it. Same for the upload password when this Mac
+# has no copy of upload/config.php (set one with: php tools/set-upload-password.php).
+KEEP_CONFIG=""
+if [ ! -f "$LOCAL_DIR/upload/config.php" ]; then
+  echo "No upload/config.php here: leaving the upload password on the server as it is."
+  KEEP_CONFIG='--exclude-glob "upload/config.php"'
+fi
+
 echo "Deploying $LOCAL_DIR -> $HOSTINGER_FTP_USER@$HOSTINGER_FTP_HOST:$PORT/$REMOTE_DIR"
 
 lftp -u "$HOSTINGER_FTP_USER,$HOSTINGER_FTP_PASS" "$HOSTINGER_FTP_HOST" -p "$PORT" <<EOF
@@ -45,6 +54,8 @@ mirror --reverse --delete --verbose \
   --exclude-glob ".claude/" \
   --exclude-glob ".gitignore" \
   --exclude-glob "*.md" \
+  --exclude-glob "media/" \
+  $KEEP_CONFIG \
   "$LOCAL_DIR" "$REMOTE_DIR"
 bye
 EOF

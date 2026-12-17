@@ -1,0 +1,8 @@
+# Gallery uploads page: never indexed, and the helper files can't be opened directly.
+DirectoryIndex index.php
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+<FilesMatch "^(lib|config)\.php$">
+  Require all denied
+</FilesMatch>
