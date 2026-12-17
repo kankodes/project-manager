@@ -13,6 +13,7 @@
 #                         would nest the site one folder too deep)
 #
 # Usage: scripts/deploy-hostinger.sh
+#        DRY_RUN=1 scripts/deploy-hostinger.sh   (list what would change, upload nothing)
 
 set -euo pipefail
 
@@ -55,7 +56,9 @@ mirror --reverse --delete --verbose \
   --exclude-glob ".gitignore" \
   --exclude-glob "*.md" \
   --exclude-glob "media/" \
-  $KEEP_CONFIG \
+  --exclude-glob ".impeccable/" \
+  --exclude-glob ".DS_Store" \
+  $KEEP_CONFIG ${DRY_RUN:+--dry-run} \
   "$LOCAL_DIR" "$REMOTE_DIR"
 bye
 EOF
